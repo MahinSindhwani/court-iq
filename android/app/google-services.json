@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "363826123605",
+    "project_id": "comp4768-project-msindhwani",
+    "storage_bucket": "comp4768-project-msindhwani.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:363826123605:android:d13e8872b5511faaebd5dc",
+        "android_client_info": {
+          "package_name": "com.example.courtiq"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAytLB3tHQMOKgmn-j63AbPmwFK2pogd7k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,6 +1,9 @@
 ## What it does
 -
 
+## Tests
+- None.
+
 ## Check by hand
 -
 

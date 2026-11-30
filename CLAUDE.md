@@ -124,6 +124,7 @@ These are not in the lectures or A1–A3 but are needed for features in the appr
 | Collection-group query and `firestore.indexes.json` | My groups finds every group the user is a member of. |
 | Riverpod `.family` providers | Most data belongs to one group or one player. |
 | `firebase deploy --only firestore` | Publishes the committed rules instead of pasting them into the console (L22). |
+| Tests with `flutter_test`, hand-written fakes and `ProviderContainer` overrides | The brief requires tests; there are no testing slides. Pure functions are tested directly, repositories with a fake `FirestoreService`, view models with a fake repository. No mocking packages. |
 | `Clipboard`, `SegmentedButton`, `Random`, a bundled font, app icon PNGs, portrait lock | Small built-in Flutter and Dart features; no packages. |
 
 ## Style

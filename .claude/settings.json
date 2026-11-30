@@ -5,6 +5,7 @@
     "pr": ""
   },
   "includeCoAuthoredBy": false,
+  "enabledMcpjsonServers": ["dart", "firebase"],
   "permissions": {
     "allow": [
       "Bash(flutter analyze:*)",
@@ -15,7 +16,15 @@
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(gh issue view:*)",
-      "Bash(gh pr view:*)"
+      "Bash(gh pr view:*)",
+      "Bash(npm --prefix test/rules:*)",
+      "Bash(firebase emulators:exec:*)"
+    ],
+    "ask": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(gh pr create:*)",
+      "Bash(firebase deploy:*)"
     ],
     "deny": [
       "Bash(git push --force:*)",

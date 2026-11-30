@@ -1,0 +1,180 @@
+# Court IQ — Full design and decisions
+
+Court IQ is a badminton app for a group of friends who play together. It makes fair singles or doubles teams, records matches set by set, and gives every player a rating and rank that change after each match. Players can also put a friendly stake on a match.
+
+This file holds the whole idea and the look. The course build covers only part of it: see "Assignment scope vs later" at the end, `PLAN.md` for the data model and algorithms, and GitHub issue #19 for the build order.
+
+## Roles
+
+The admin is a moderator, not a gatekeeper. Members can run a normal night without the admin.
+
+| Action | Any member | Admin only |
+|---|---|---|
+| Start or end a session | Yes | |
+| Check in yourself or a friend, take a break | Yes | |
+| Make teams, swap players, record a match | Yes | |
+| Undo your own match entry (within 5 minutes) | Yes | |
+| Reset the invite code | Yes (later) | |
+| Propose, accept or settle stakes | Yes | |
+| Delete any match | | Yes |
+| Remove a member | | Yes |
+| Rename or delete the group | | Yes (later) |
+| Hand off the admin role | | Yes |
+
+If the admin leaves without handing off, the member who joined earliest becomes admin (later; in the course build the admin must hand off first).
+
+## Accounts and groups
+
+- Sign up with a name, email and password; sign in with email and password. No forgot password.
+- A name is 1–30 characters and can be changed later from your own profile; the change shows in every group.
+- A person can be in many groups. Ratings, ranks and stakes are separate in each group.
+- The person who creates a group becomes its admin. Others join with a 6-letter invite code (capital letters without I and O). The code has a copy button.
+- My groups shows each group's name, player count and an Admin tag.
+- When a player leaves or is removed, their past matches stay, so nobody else's rating changes. They are hidden from the leaderboard and appear only as a name in old matches.
+
+## Sessions
+
+A session is one night at the court. Only one session can be open in a group at a time.
+
+- Any member can start or end a session. (Later: it ends on its own after a few hours with no matches.)
+- Players can check in or out at any time. Any member can check in a friend whose phone is dead.
+- "Taking a break" keeps you checked in but skips you for the next games until you turn it off.
+- Matches can only be recorded inside a session.
+- A player missed a session if they did not play a match in it, even if they checked in.
+
+## Making teams
+
+One game runs at a time. The app proposes teams, and players can change them.
+
+1. **Mode:** singles (2 players) or doubles (4 players).
+2. **Who plays:** if more players are checked in than the game needs, the player who sat out last match plays first, then whoever has played the fewest games tonight. Nobody sits out twice in a row. Players on a break are skipped.
+3. **Balance:** the app tries every split (3 for doubles) and picks the one with the closest average ratings.
+4. **Mix it up:** if several splits are within 25 rating points of the fairest, it picks one at random, so partners change. This also covers a new group where everyone is at 1000.
+5. **Re-roll or swap:** re-roll picks another fair split. Players can swap people by hand; ratings still update normally.
+
+With 3 players the app suggests singles with 1 sitting out; with 5, doubles with 1 sitting out. There is no 2 vs 1.
+
+## Matches, sets and scoring
+
+- A match is made of sets. The team that wins more sets wins.
+- Players keep adding sets and stop when they want, so a match can be best of 1, 3 or 5.
+- Each match picks a target of 7, 11, 15 or 21 points per set.
+- A set is won by reaching the target with a 2-point lead, with no cap: 25–23 is a valid set at 21.
+- If the sets are tied when the players stop (for example 1–1), the match is a draw.
+- Any member can record a match while the session is open, so someone sitting out can keep score.
+- The Session screen lists tonight's matches and the profile lists recent matches. Tapping one opens its result, where the recorder can undo and the admin can delete.
+- Whoever recorded a match can undo it for 5 minutes. After that, only the admin can delete it.
+- There is no opponent confirmation step. The undo window and admin delete cover mistakes.
+
+## Ratings and ranks
+
+- Every player has a separate singles rating and doubles rating. Both start at 1000 and change once per match.
+- Elo: beating a stronger side earns more. A draw counts as half a win.
+- Close matches move ratings less. Sets decide first, then points as a share of the target, so 7-point and 21-point sets count the same. A 19–21 loss costs little.
+- In doubles, both teammates get the same change.
+- Placement: a new player's first 5 matches count double, and they show as Unranked until then.
+- Back in form: after missing 3 or more sessions, a player's next 3 matches count 1.5 times.
+- Win streak: 3 or more wins in a row gives a small bonus (about +3). It adds points over time, so it stays small.
+- No rank shield: your rank always matches your rating.
+- Ratings are calculated from the match history and never stored, so nobody can edit their own rating.
+- Starting values to tune later: K = 32; closeness multiplier from 0.6 (very close) to 1.4 (blowout).
+
+| Rank | Rating |
+|---|---|
+| Shuttle Legend | 1400+ |
+| Court Commander | 1300–1399 |
+| Smash Artist | 1200–1299 |
+| Net Hunter | 1100–1199 |
+| Drop Shot | 1000–1099 |
+| Clear Hitter | 900–999 |
+| Rally Starter | 800–899 |
+| Shuttle Rookie | under 800 |
+
+## Leaderboard, profiles and head-to-head
+
+- The leaderboard ranks the group by singles or doubles rating. Each row shows rank, rating, matches played, and a streak mark for 3+ wins in a row.
+- New players are Unranked until 5 matches. Players with no match in the last 4 sessions are Inactive; their rating is kept, not lowered.
+- Anyone in the group can open anyone's profile: rank, rating, wins, draws and losses, recent matches and a rating history chart.
+- The chart's x-axis is the match number. Above it, a ticker shows the rating and the change since the last session (green up, coral down). Dashed lines mark the rank boundaries; touching a point shows the opponent and the change.
+- Leaderboard order: rating, then matches played, then name. The top 3 stand on a podium.
+- Head-to-head shows your record against each opponent (singles and doubles) and with each doubles partner.
+
+## Stakes
+
+A stake is a friendly bet on a match. The app only keeps a record; no money moves through it.
+
+- A stake is free text, such as a protein bar, $5 or buying Tim's.
+- Everyone in the match must accept before the match starts. A stake that not everyone accepted is ignored.
+- Each loser owes one stake. In doubles, a protein bar stake means 2 bars in total. The app says the losing team owes the winning team; the losers decide who pays whom.
+- Only a winner can mark a stake as paid.
+- Double or nothing: the losing team can ask for a rematch with the same players at double the stake. The winners can refuse. Losers who win the rematch owe nothing; losers who lose again owe double.
+- A drawn match cancels its stake.
+
+## Edge cases
+
+| Situation | What happens |
+|---|---|
+| A match is undone or deleted | Ratings recalculate as if it never happened. Its stake is cancelled, along with any double or nothing that came from it. |
+| A match with a stake ends in a draw | The stake is cancelled. |
+| A player leaves or is removed | Their matches stay. They are hidden from the leaderboard. |
+| The admin leaves without handing off | Later: the member who joined earliest becomes admin. Course build: the admin must hand off first. |
+| Nobody ends the session | Later: it ends on its own after a few quiet hours. |
+| Someone checks in but sits out all night | It counts as a missed session. |
+| Weak signal at the gym | Firestore's offline cache keeps the app working and syncs later. Ratings need no transactions because they are calculated, not stored. |
+| Odd number of players for doubles | The app suggests singles or doubles with someone sitting out. |
+
+## Assignment scope vs later
+
+| Area | In the course build | Later |
+|---|---|---|
+| Accounts and groups (core 1) | Email sign-in, many groups, invite codes, admin removes members and hands off the role, leave group | Auto handoff, reset invite code, rename or delete the group |
+| Sessions (core 2) | Any member starts or ends a session, checks in self or a friend, Take a break | Auto-end after quiet hours |
+| Team maker (core 3) | Singles and doubles, balanced or random among fair splits, re-roll, manual swaps, sit-out rotation | Multiple courts at once |
+| Record a match (core 4) | Sets, targets 7/11/15/21, win by 2 with no cap, draws, 5-minute undo, admin delete | |
+| Ratings and ranks (core 5) | Elo with closeness, draws, placement, back in form, 8 ranks | |
+| Leaderboard and profile (core 6) | Toggle, Unranked and Inactive, matches played, any profile, rating chart (fl_chart) | |
+| Head-to-head (optional 1) | Opponents and partners | |
+| Stakes (optional 2) | All the rules above | |
+| Win streaks (optional 3) | Bonus and leaderboard mark | |
+| Offline | Firestore's built-in cache | Offline banner |
+| Accounts | Sign up with a name, edit your name | Forgot password |
+| Look | Light theme, portrait | Dark mode |
+| New modes | | King of the court, seeded round robin where top players skip round one, a court queue with "you're up next" notifications, Valorant-style placement, profile pictures |
+
+## Visual design: "Clean court"
+
+Approved mockup: https://claude.ai/artifact/92WdyW99vQdbaYfSadrdrn (Session, Team maker, Record match, Leaderboard, Profile). Other screens follow the same tokens and shared widgets.
+
+| Token | Value |
+|---|---|
+| Background | `#F6F7F4` |
+| Card | `#FFFFFF`, 16px radius, soft shadow |
+| Primary (court green) | `#1F6F4A`; tint `#DCEFE3` |
+| Coral | fill `#E5674B`; text `#C4472C`. Losses, rating drops, destructive actions |
+| Text | `#1C1F1D`; secondary `#6B716D` |
+| Font | Inter, bundled as an asset; tabular figures for numbers |
+| Theme | Material 3, light only, portrait only |
+
+Rank badges are tinted pills:
+
+| Rank | Background | Text |
+|---|---|---|
+| Shuttle Legend | `#FBEFC8` | `#8A6200` |
+| Court Commander | `#F9E1E3` | `#A3283A` |
+| Smash Artist | `#ECE3F7` | `#6240A0` |
+| Net Hunter | `#DCEFE3` | `#1F6F4A` |
+| Drop Shot | `#E0EAF8` | `#2B5797` |
+| Clear Hitter | `#DDF0EE` | `#1E6B66` |
+| Rally Starter | `#E8EAEC` | `#4A5560` |
+| Shuttle Rookie | `#F1E4DA` | `#7A4A2E` |
+
+Shared pieces (in `lib/ui/core/`):
+
+- `PlayerAvatar`: initials in a tinted circle, colour picked from the name.
+- `RankBadge`: the pills above.
+- `DeltaChip`: `+9` in green or `−9` in coral.
+- `GroupNavBar`: Session · Ranks · Profile, the selected tab in a green pill.
+- Team cards face each other around a dark "VS" circle; the player picked for a swap gets a green outline.
+- Scores use large +/− steppers; an invalid set turns coral with a one-line reason and Save stays disabled.
+- Unranked players show a progress bar to 5 games; inactive players are greyed out.
+- App icon: a shuttlecock on court green. App label: Court IQ.

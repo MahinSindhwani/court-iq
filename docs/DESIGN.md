@@ -63,6 +63,7 @@ With 3 players the app suggests singles with 1 sitting out; with 5, doubles with
 - A set is won by reaching the target with a 2-point lead, with no cap: 25–23 is a valid set at 21.
 - If the sets are tied when the players stop (for example 1–1), the match is a draw.
 - Any member can record a match while the session is open, so someone sitting out can keep score.
+- Scores go in with − and + during play, or are typed in at the end.
 - The Session screen lists tonight's matches and the profile lists recent matches. Tapping one opens its result, where the recorder can undo and the admin can delete.
 - Whoever recorded a match can undo it for 5 minutes. After that, only the admin can delete it.
 - There is no opponent confirmation step. The undo window and admin delete cover mistakes.

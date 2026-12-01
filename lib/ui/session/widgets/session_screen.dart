@@ -201,10 +201,16 @@ class _OpenSession extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const _CardHeader(title: 'Matches tonight'),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Text('No matches yet.', style: text.bodySmall),
-              ),
+              if (view.matchLines.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Text('No matches yet.', style: text.bodySmall),
+                ),
+              for (final (index, line) in view.matchLines.indexed) ...[
+                if (index > 0) const Divider(indent: 16),
+                _MatchRow(line: line),
+              ],
+              if (view.matchLines.isNotEmpty) const SizedBox(height: 6),
             ],
           ),
         ),
@@ -352,6 +358,21 @@ class _PlayerRow extends StatelessWidget {
       ),
       subtitle: Text(player.rankLine, style: text.bodySmall),
       trailing: player.onBreak ? const _BreakPill() : const _CheckMark(),
+    );
+  }
+}
+
+class _MatchRow extends StatelessWidget {
+  const _MatchRow({required this.line});
+
+  final MatchLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return ListTile(
+      title: Text(line.teams, style: text.bodyLarge),
+      subtitle: Text(line.sets, style: text.bodySmall),
     );
   }
 }

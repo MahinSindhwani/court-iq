@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/error_message.dart';
 import '../../groups/view_models/group_view_model.dart';
@@ -14,7 +15,16 @@ class SessionScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final groupAsync = ref.watch(groupProvider(groupId));
     return Scaffold(
-      appBar: AppBar(title: Text(groupAsync.value?.name ?? '')),
+      appBar: AppBar(
+        title: Text(groupAsync.value?.name ?? ''),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.group_outlined),
+            tooltip: 'Members and settings',
+            onPressed: () => context.go('/groups/$groupId/session/settings'),
+          ),
+        ],
+      ),
       body: Center(
         child: groupAsync.hasError
             ? ErrorMessage(error: groupAsync.error!)

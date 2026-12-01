@@ -7,6 +7,8 @@ rules_version = '2';
 //   groups/{gid}/members/{uid}  uid, name, groupName, joinedAt, code
 //   groups/{gid}/sessions/{sid} startedBy, startedAt, endedAt, open,
 //                               checkedIn, onBreak
+//   groups/{gid}/matches/{mid}  sessionId, type, teamA, teamB, names, target,
+//                               sets, recordedBy, createdAt, stakeId
 // Names are strings of 1-30 characters with no spaces around them. Codes are
 // 6 capital letters without I and O.
 
@@ -125,6 +127,65 @@ service cloud.firestore {
               || (after.open == false && after.endedAt == request.time));
     }
 
+    // The winner reaches the target and leads by 2. From target - 1 all the
+    // lead is exactly 2 (no cap); otherwise the winner has exactly the target.
+    function validSet(set, target) {
+      let a = set.a;
+      let b = set.b;
+      let winner = a > b ? a : b;
+      let loser = a > b ? b : a;
+      return set is map && set.keys().hasOnly(['a', 'b'])
+          && a is int && b is int && loser >= 0
+          && winner >= target && winner - loser >= 2
+          && (loser >= target - 1 ? winner - loser == 2 : winner == target);
+    }
+
+    // Rules have no loops, so each of the up to 5 sets is checked by hand.
+    function validSets(sets, target) {
+      return sets is list && sets.size() >= 1 && sets.size() <= 5
+          && validSet(sets[0], target)
+          && (sets.size() < 2 || validSet(sets[1], target))
+          && (sets.size() < 3 || validSet(sets[2], target))
+          && (sets.size() < 4 || validSet(sets[3], target))
+          && (sets.size() < 5 || validSet(sets[4], target));
+    }
+
+    // A player is a member and the match carries their member name.
+    function validPlayer(gid, names, uid) {
+      return get(memberPath(gid, uid)).data.name == names[uid];
+    }
+
+    // Teams of 1 (singles) or 2 (doubles), nobody on both sides.
+    function validPlayers(gid, data) {
+      let players = data.teamA.concat(data.teamB);
+      let size = data.type == 'singles' ? 1 : 2;
+      return data.type in ['singles', 'doubles']
+          && data.teamA is list && data.teamB is list
+          && data.teamA.size() == size && data.teamB.size() == size
+          && players.toSet().size() == players.size()
+          && data.names is map && data.names.keys().toSet() == players.toSet()
+          && validPlayer(gid, data.names, players[0])
+          && validPlayer(gid, data.names, players[1])
+          && (size == 1 || validPlayer(gid, data.names, players[2]))
+          && (size == 1 || validPlayer(gid, data.names, players[3]));
+    }
+
+    // Any member records a match into the group's open session.
+    function validNewMatch(gid, data) {
+      let session = /databases/$(database)/documents/groups/$(gid)/sessions/$(data.sessionId);
+      return data.keys().hasOnly(['sessionId', 'type', 'teamA', 'teamB',
+              'names', 'target', 'sets', 'recordedBy', 'createdAt', 'stakeId'])
+          && data.recordedBy == request.auth.uid
+          && data.createdAt == request.time
+          && data.stakeId == null
+          // An id, not a path that could point somewhere else.
+          && data.sessionId is string && data.sessionId.matches('^[A-Za-z0-9]{1,40}$')
+          && get(session).data.open == true
+          && data.target in [7, 11, 15, 21]
+          && validSets(data.sets, data.target)
+          && validPlayers(gid, data);
+    }
+
     // A member's name is their saved name, or "Unknown" when none was saved.
     function isOwnName(name) {
       let user = /databases/$(database)/documents/users/$(request.auth.uid);
@@ -182,6 +243,14 @@ service cloud.firestore {
         allow create: if isMember(gid) && validNewSession(request.resource.data);
         allow update: if isMember(gid) && validSessionUpdate(gid);
         // Only in the batch that deletes the whole group.
+        allow delete: if isAdmin(gid) && !existsAfter(groupPath(gid));
+      }
+
+      // A saved match never changes.
+      match /matches/{mid} {
+        allow read: if isMember(gid);
+        allow create: if isMember(gid) && validNewMatch(gid, request.resource.data);
+        // Only in the batch that deletes the whole group, for now.
         allow delete: if isAdmin(gid) && !existsAfter(groupPath(gid));
       }
     }

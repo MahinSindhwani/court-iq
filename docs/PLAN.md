@@ -86,7 +86,7 @@ Roles: **signed in** (any signed-in user), **self** (the uid in the path is your
 | `groups/{gid}` | member | no | signed in; `adminId == uid`, valid name and code, server time; its invite and admin member in the same batch, and the code not taken | admin; only `adminId`, and the new admin is a member | admin; the invite and the admin's member doc are deleted in the same batch |
 | `members/{uid}` | member; or self (to check before joining) | member; and your own docs through the collection-group query | self; `code` and `groupName` match the group (`getAfter`), `name` is your saved name (or "Unknown"), server time | self; only `name`, 1–30 | self if not the admin, or the admin when the same batch hands off or deletes the group; the admin for anyone else |
 | `sessions/{sid}` | member | member | member; `startedBy == uid`, `open == true`, `endedAt == null`, server time, `checkedIn == [uid]` | member, while open; only `open`, `endedAt`, `checkedIn`, `onBreak`; one player added at a time and only a member; on a break means checked in; closing stamps the server time | the admin, in the batch that deletes the group |
-| `matches/{mid}` | member | member | member; a valid match (below) | no | admin; or the recorder within 5 minutes of `createdAt` |
+| `matches/{mid}` | member | member | member; `recordedBy == uid`, server time, into an open session, a valid match (below); every player a member with their member name in `names`; `stakeId == null` until stakes | no | admin; or the recorder within 5 minutes of `createdAt` |
 | `stakes/{id}` | member | member | member who is a player in it; `acceptedBy == [uid]`, `paid == false` | a player adds only themselves to `acceptedBy`; or a winner of the linked match sets `paid` and `matchId` | no |
 
 My groups uses a collection-group query on `members` where `uid == me`; `firestore.indexes.json` holds its index.
@@ -177,7 +177,7 @@ Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's la
 /groups/new                              Create or join (3)
 /groups/:gid/session                     Session (4)          bottom bar
 /groups/:gid/session/teams               Team maker (5)
-/groups/:gid/session/record              Record match (6)
+/groups/:gid/session/teams/record        Record match (6)
 /groups/:gid/matches/:mid                Match result (7)
 /groups/:gid/ranks                       Leaderboard (8)      bottom bar
 /groups/:gid/players/:uid                Profile (9)          bottom bar (your own uid)

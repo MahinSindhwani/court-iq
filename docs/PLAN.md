@@ -65,7 +65,7 @@ Each slice is one GitHub issue and one branch: a flow a user can see, from the s
 
 | Path | Fields (type) | Created by |
 |---|---|---|
-| `users/{uid}` | `name` (string, 1–30) | the user, at sign-up |
+| `users/{uid}` | `name` (string, 1–30, trimmed) | the user, at sign-up; a missing name shows as "Unknown" |
 | `invites/{code}` | `groupId` (string), `groupName` (string) | the group's creator, in the batch that creates the group |
 | `groups/{gid}` | `name` (string, 1–30), `adminId` (string), `inviteCode` (string, 6 letters), `createdAt` (timestamp) | any signed-in user |
 | `groups/{gid}/members/{uid}` | `uid` (string), `name` (string, 1–30), `groupName` (string), `joinedAt` (timestamp), `code` (string) | the user themselves, when creating or joining |
@@ -81,7 +81,7 @@ Roles: **signed in** (any signed-in user), **self** (the uid in the path is your
 
 | Path | get | list | create | update | delete |
 |---|---|---|---|---|---|
-| `users/{uid}` | signed in | no | self; only `name`, 1–30 | self; only `name`, 1–30 | no |
+| `users/{uid}` | signed in | no | self; only `name`, 1–30, trimmed | self; only `name`, 1–30, trimmed | no |
 | `invites/{code}` | signed in | no | the group's admin in the creating batch (`getAfter`), with the group's code and name | no | no |
 | `groups/{gid}` | member | no | signed in; `adminId == uid`, valid name and code, server time | admin; only `adminId`, and the new admin is a member | no |
 | `members/{uid}` | member | member; and your own docs through the collection-group query | self; `code` and `groupName` match the group (`getAfter`), server time | self; only `name`, 1–30 | self if not the admin; admin for anyone but themselves |

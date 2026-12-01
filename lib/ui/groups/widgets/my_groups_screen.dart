@@ -6,6 +6,7 @@ import '../../../domain/models/member.dart';
 import '../../auth/widgets/sign_out_button.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
+import '../../core/theme.dart';
 import '../view_models/my_groups_view_model.dart';
 import 'admin_tag.dart';
 
@@ -93,9 +94,47 @@ class _GroupTile extends ConsumerWidget {
           member.groupName,
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        subtitle: Text(card?.players ?? ' '),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(card?.players ?? ' '),
+            if (card != null && card.session.isNotEmpty)
+              _SessionLine(text: card.session),
+          ],
+        ),
         trailing: card?.isAdmin == true ? const AdminTag() : null,
         onTap: () => context.go('/groups/${member.groupId}/session'),
+      ),
+    );
+  }
+}
+
+class _SessionLine extends StatelessWidget {
+  const _SessionLine({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              color: AppColors.green,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppColors.green, fontWeight: FontWeight.w600),
+          ),
+        ],
       ),
     );
   }

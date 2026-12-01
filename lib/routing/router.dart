@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import '../ui/groups/widgets/create_join_screen.dart';
 import '../ui/groups/widgets/group_settings_screen.dart';
 import '../ui/groups/widgets/my_groups_screen.dart';
+import '../ui/profile/widgets/profile_screen.dart';
+import '../ui/ranks/widgets/ranks_screen.dart';
 import '../ui/session/widgets/session_screen.dart';
 
 final router = GoRouter(
@@ -29,6 +31,18 @@ final router = GoRouter(
                   GroupSettingsScreen(groupId: state.pathParameters['gid']!),
             ),
           ],
+        ),
+        GoRoute(
+          path: ':gid/ranks',
+          builder: (context, state) =>
+              RanksScreen(groupId: state.pathParameters['gid']!),
+        ),
+        GoRoute(
+          path: ':gid/players/:uid',
+          builder: (context, state) => ProfileScreen(
+            groupId: state.pathParameters['gid']!,
+            uid: state.pathParameters['uid']!,
+          ),
         ),
       ],
     ),

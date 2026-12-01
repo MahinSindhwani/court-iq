@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../domain/models/match_type.dart';
 import '../../core/loading.dart';
@@ -41,8 +42,12 @@ class TeamMakerScreen extends ConsumerWidget {
                 label: const Text('Re-roll'),
               ),
               const SizedBox(height: 12),
-              // Opens Record match once it is built.
-              const FilledButton(onPressed: null, child: Text('Start match')),
+              FilledButton(
+                onPressed: teams?.enough == true
+                    ? () => context.go('/groups/$groupId/session/teams/record')
+                    : null,
+                child: const Text('Start match'),
+              ),
             ],
           ),
         ),

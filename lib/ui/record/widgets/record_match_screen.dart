@@ -1,0 +1,417 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/error_message.dart';
+import '../../core/theme.dart';
+import '../../session/view_models/session_view_model.dart';
+import '../view_models/record_match_view_model.dart';
+
+class RecordMatchScreen extends ConsumerWidget {
+  const RecordMatchScreen({super.key, required this.groupId});
+
+  final String groupId;
+
+  Future<void> _save(BuildContext context, WidgetRef ref) async {
+    final saved = await ref
+        .read(recordMatchViewModelProvider(groupId).notifier)
+        .save();
+    if (saved && context.mounted) context.go('/groups/$groupId/session');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Kept loaded so saving can read the open session.
+    final session = ref.watch(openSessionProvider(groupId));
+    final match = ref.watch(recordMatchViewModelProvider(groupId));
+    final viewModel = ref.read(recordMatchViewModelProvider(groupId).notifier);
+    final message = session.hasValue && session.value == null
+        ? 'The session has ended.'
+        : match == null
+        ? 'Make teams first.'
+        : null;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Record match')),
+      body: message != null
+          ? Center(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            )
+          : _Form(match: match!, viewModel: viewModel),
+      bottomNavigationBar: message != null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (match!.error != null) ...[
+                      ErrorMessage(error: match.error!),
+                      const SizedBox(height: 8),
+                    ],
+                    FilledButton(
+                      onPressed: match.canSave
+                          ? () => _save(context, ref)
+                          : null,
+                      child: Text(match.saving ? 'Saving…' : 'Save match'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+class _Form extends StatelessWidget {
+  const _Form({required this.match, required this.viewModel});
+
+  final RecordMatch match;
+  final RecordMatchViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      children: [
+        Text(match.title, style: text.bodySmall),
+        const SizedBox(height: 14),
+        Text(
+          'Points per set',
+          style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 8),
+        SegmentedButton<int>(
+          showSelectedIcon: false,
+          segments: [
+            for (final target in targets)
+              ButtonSegment(value: target, label: Text('$target')),
+          ],
+          selected: {match.target},
+          onSelectionChanged: (values) => viewModel.setTarget(values.first),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                _TeamNames(nameA: match.nameA, nameB: match.nameB),
+                for (final (index, _) in match.sets.indexed) ...[
+                  if (index > 0) const Divider(indent: 12, endIndent: 12),
+                  _SetRow(index: index, match: match, viewModel: viewModel),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: match.canAddSet ? viewModel.addSet : null,
+          icon: const Icon(Icons.add),
+          label: const Text('Add set'),
+        ),
+        const SizedBox(height: 12),
+        _Summary(title: match.summary, subtitle: match.setsWon),
+      ],
+    );
+  }
+}
+
+class _TeamNames extends StatelessWidget {
+  const _TeamNames({required this.nameA, required this.nameB});
+
+  final String nameA;
+  final String nameB;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: AppColors.text, fontWeight: FontWeight.w700);
+    Widget name(String text) => Expanded(
+      child: Text(
+        text,
+        style: style,
+        textAlign: TextAlign.center,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(56, 10, 44, 4),
+      child: Row(children: [name(nameA), name(nameB)]),
+    );
+  }
+}
+
+class _SetRow extends StatelessWidget {
+  const _SetRow({
+    required this.index,
+    required this.match,
+    required this.viewModel,
+  });
+
+  final int index;
+  final RecordMatch match;
+  final RecordMatchViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final set = match.sets[index];
+    final problem = match.problem(index);
+    final wrong = match.wrong(index);
+    Color color(int points, int other) => wrong
+        ? AppColors.coralText
+        : problem != null
+        ? AppColors.text
+        : points > other
+        ? AppColors.green
+        : AppColors.textSecondary;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 0, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 44,
+                child: Text(
+                  'SET ${index + 1}',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ),
+              Expanded(
+                child: _Stepper(
+                  points: set.a,
+                  color: color(set.a, set.b),
+                  onChanged: (points) =>
+                      viewModel.setPoints(index, teamA: true, points: points),
+                  onMinus: () => viewModel.removePoint(index, teamA: true),
+                  onPlus: () => viewModel.addPoint(index, teamA: true),
+                ),
+              ),
+              Expanded(
+                child: _Stepper(
+                  points: set.b,
+                  color: color(set.b, set.a),
+                  onChanged: (points) =>
+                      viewModel.setPoints(index, teamA: false, points: points),
+                  onMinus: () => viewModel.removePoint(index, teamA: false),
+                  onPlus: () => viewModel.addPoint(index, teamA: false),
+                ),
+              ),
+              SizedBox(
+                width: 44,
+                child: match.canRemoveSet
+                    ? IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        tooltip: 'Remove set',
+                        onPressed: () => viewModel.removeSet(index),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+          if (problem != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 6, 12, 2),
+              child: Text(
+                problem,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: wrong ? AppColors.coralText : null,
+                  fontWeight: wrong ? FontWeight.w500 : null,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// − and + around a field where the score can also be typed.
+class _Stepper extends StatelessWidget {
+  const _Stepper({
+    required this.points,
+    required this.color,
+    required this.onChanged,
+    required this.onMinus,
+    required this.onPlus,
+  });
+
+  final int points;
+  final Color color;
+  final ValueChanged<int> onChanged;
+  final VoidCallback onMinus;
+  final VoidCallback onPlus;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _StepButton(
+          icon: Icons.remove,
+          tooltip: 'Minus a point',
+          onTap: onMinus,
+        ),
+        SizedBox(
+          width: 40,
+          child: _ScoreField(
+            points: points,
+            color: color,
+            onChanged: onChanged,
+          ),
+        ),
+        _StepButton(icon: Icons.add, tooltip: 'Add a point', onTap: onPlus),
+      ],
+    );
+  }
+}
+
+class _StepButton extends StatelessWidget {
+  const _StepButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton.filledTonal(
+      icon: Icon(icon, size: 16),
+      tooltip: tooltip,
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        minimumSize: const Size(34, 34),
+        fixedSize: const Size(34, 34),
+        padding: EdgeInsets.zero,
+        backgroundColor: AppColors.background,
+        foregroundColor: AppColors.text,
+      ),
+    );
+  }
+}
+
+/// The score as a number field, kept in step with the steppers.
+class _ScoreField extends StatefulWidget {
+  const _ScoreField({
+    required this.points,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final int points;
+  final Color color;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_ScoreField> createState() => _ScoreFieldState();
+}
+
+class _ScoreFieldState extends State<_ScoreField> {
+  late final _controller = TextEditingController(text: '${widget.points}');
+
+  @override
+  void didUpdateWidget(_ScoreField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // An empty field while typing stands for 0, so it is left alone.
+    final typed = int.tryParse(_controller.text) ?? 0;
+    if (typed != widget.points) _controller.text = '${widget.points}';
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(2),
+      ],
+      textAlign: TextAlign.center,
+      onTap: () => _controller.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _controller.text.length,
+      ),
+      onChanged: (text) => widget.onChanged(int.tryParse(text) ?? 0),
+      style: TextStyle(
+        fontSize: 24,
+        fontWeight: FontWeight.w800,
+        color: widget.color,
+        fontFeatures: tabularFigures,
+      ),
+      decoration: const InputDecoration(
+        isDense: true,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        filled: false,
+        contentPadding: EdgeInsets.symmetric(vertical: 6),
+      ),
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.greenTint,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.emoji_events_outlined,
+                color: AppColors.green,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: text.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: text.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

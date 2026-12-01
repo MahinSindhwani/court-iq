@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/repositories/firebase_match_repository.dart';
 import '../../../data/repositories/firebase_session_repository.dart';
 import '../../../data/repositories/session_repository.dart';
+import '../../../domain/models/match.dart';
+import '../../../domain/models/match_result.dart';
 import '../../../domain/models/member.dart';
 import '../../../domain/models/session.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../groups/view_models/group_view_model.dart';
+import '../../record/view_models/record_match_view_model.dart';
 
 /// The group's open session, live, or null when none is open.
 final openSessionProvider = StreamProvider.autoDispose.family<Session?, String>(
@@ -14,6 +18,15 @@ final openSessionProvider = StreamProvider.autoDispose.family<Session?, String>(
     return ref.watch(sessionRepositoryProvider).watchOpenSession(groupId);
   },
 );
+
+/// Every match in the group, live, oldest first.
+final matchesProvider = StreamProvider.autoDispose.family<List<Match>, String>((
+  ref,
+  groupId,
+) {
+  ref.watch(authStateProvider);
+  return ref.watch(matchRepositoryProvider).watchMatches(groupId);
+});
 
 class SessionPlayer {
   const SessionPlayer({
@@ -38,6 +51,19 @@ class SessionPlayer {
   final String checkOutAction;
 }
 
+/// One of tonight's matches, ready to show.
+class MatchLine {
+  const MatchLine({required this.id, required this.teams, required this.sets});
+
+  final String id;
+
+  /// "Priya + Dev vs Mahin + Arjun (Priya + Dev won)"
+  final String teams;
+
+  /// Each set's points, "21–17 · 19–21 · 21–15".
+  final String sets;
+}
+
 class Friend {
   const Friend({required this.uid, required this.name});
 
@@ -49,6 +75,9 @@ class Friend {
 class SessionView {
   const SessionView({
     required this.isOpen,
+    required this.sessionId,
+    required this.tonight,
+    required this.matchLines,
     required this.status,
     required this.players,
     required this.friends,
@@ -57,6 +86,11 @@ class SessionView {
   });
 
   final bool isOpen;
+  final String sessionId;
+
+  /// Tonight's matches, oldest first, for the team maker's rotation.
+  final List<Match> tonight;
+  final List<MatchLine> matchLines;
   final String status;
   final List<SessionPlayer> players;
 
@@ -70,14 +104,23 @@ final sessionViewProvider = FutureProvider.autoDispose
     .family<SessionView, String>((ref, groupId) async {
       final session = await ref.watch(openSessionProvider(groupId).future);
       final members = await ref.watch(membersProvider(groupId).future);
+      final matches = await ref.watch(matchesProvider(groupId).future);
       final uid = ref.watch(authStateProvider).value?.uid ?? '';
-      return sessionView(session, members, uid);
+      return sessionView(session, members, uid, matches: matches);
     });
 
-SessionView sessionView(Session? session, List<Member> members, String uid) {
+SessionView sessionView(
+  Session? session,
+  List<Member> members,
+  String uid, {
+  List<Match> matches = const [],
+}) {
   if (session == null) {
     return const SessionView(
       isOpen: false,
+      sessionId: '',
+      tonight: [],
+      matchLines: [],
       status: '',
       players: [],
       friends: [],
@@ -97,13 +140,38 @@ SessionView sessionView(Session? session, List<Member> members, String uid) {
       if (!session.checkedIn.contains(member.uid))
         Friend(uid: member.uid, name: member.name),
   ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  final tonight = [
+    for (final match in matches)
+      if (match.sessionId == session.id) match,
+  ];
   return SessionView(
     isOpen: true,
+    sessionId: session.id,
+    tonight: tonight,
+    matchLines: [for (final match in tonight) _matchLine(match, names)],
     status: '${formatDay(session.startedAt)} · ${players.length} checked in',
     players: players,
     friends: friends,
     meCheckedIn: session.checkedIn.contains(uid),
     meOnBreak: session.onBreak.contains(uid),
+  );
+}
+
+// Current names first, so a renamed player shows their new name; a player
+// who left keeps the name saved on the match.
+MatchLine _matchLine(Match match, Map<String, String> names) {
+  String team(List<String> uids) => uids
+      .map((uid) => names[uid] ?? match.names[uid] ?? 'Unknown')
+      .join(' + ');
+  final result = switch (matchResult(match.sets)) {
+    MatchResult.teamA => '${team(match.teamA)} won',
+    MatchResult.teamB => '${team(match.teamB)} won',
+    MatchResult.draw => 'draw',
+  };
+  return MatchLine(
+    id: match.id,
+    teams: '${team(match.teamA)} vs ${team(match.teamB)} ($result)',
+    sets: match.sets.map((set) => '${set.a}–${set.b}').join(' · '),
   );
 }
 

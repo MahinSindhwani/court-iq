@@ -110,6 +110,8 @@ class TeamMaker {
     required this.onBreak,
     required this.names,
     required this.ratings,
+    this.satOutLast = const {},
+    this.matchesTonight = const {},
     this.selected,
   });
 
@@ -127,6 +129,10 @@ class TeamMaker {
   final List<String> onBreak;
   final Map<String, String> names;
   final Map<String, double> ratings;
+
+  /// Rotation: who sat out the last match, and matches played tonight.
+  final Set<String> satOutLast;
+  final Map<String, int> matchesTonight;
   final String? selected;
 
   bool get enough => available.length >= MatchType.singles.players;
@@ -173,6 +179,8 @@ class TeamMaker {
     onBreak: onBreak,
     names: names,
     ratings: ratings,
+    satOutLast: satOutLast,
+    matchesTonight: matchesTonight,
     selected: selected == null ? this.selected : selected(),
   );
 }
@@ -188,8 +196,8 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
 
   @override
   TeamMaker? build() {
-    // New teams only when someone checks in, checks out or takes a break;
-    // otherwise re-rolls and swaps are kept.
+    // New teams only when someone checks in, checks out, takes a break or
+    // a match is saved; otherwise re-rolls and swaps are kept.
     ref.watch(
       sessionViewProvider(groupId).select((view) => _lineup(view.value)),
     );
@@ -199,6 +207,7 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
       for (final player in view.players)
         if (!player.onBreak) player.uid,
     ];
+    final last = view.tonight.lastOrNull;
     return _make(
       type: suggestedType(available.length),
       available: available,
@@ -208,12 +217,24 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
       ],
       names: {for (final player in view.players) player.uid: player.name},
       ratings: {for (final player in view.players) player.uid: startingRating},
+      satOutLast: {
+        if (last != null)
+          for (final uid in available)
+            if (!last.players.contains(uid)) uid,
+      },
+      matchesTonight: {
+        for (final uid in available)
+          uid: view.tonight
+              .where((match) => match.players.contains(uid))
+              .length,
+      },
     );
   }
 
-  static String? _lineup(SessionView? view) => view?.players
-      .map((player) => '${player.uid}:${player.name}:${player.onBreak}')
-      .join(',');
+  static String? _lineup(SessionView? view) => view == null
+      ? null
+      : '${view.tonight.length};'
+            '${view.players.map((p) => '${p.uid}:${p.name}:${p.onBreak}').join(',')}';
 
   TeamMaker _make({
     required MatchType type,
@@ -221,6 +242,8 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
     required List<String> onBreak,
     required Map<String, String> names,
     required Map<String, double> ratings,
+    Set<String> satOutLast = const {},
+    Map<String, int> matchesTonight = const {},
     Split? avoid,
   }) {
     final empty = TeamMaker(
@@ -232,9 +255,17 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
       onBreak: onBreak,
       names: names,
       ratings: ratings,
+      satOutLast: satOutLast,
+      matchesTonight: matchesTonight,
     );
     if (!empty.enough) return empty;
-    final playing = pickPlayers(available, type.players, _random);
+    final playing = pickPlayers(
+      available,
+      type.players,
+      _random,
+      satOutLast: satOutLast,
+      matchesTonight: matchesTonight,
+    );
     final split = pickSplit(
       fairSplits(playing, ratings),
       _random,
@@ -259,6 +290,8 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
       onBreak: teams.onBreak,
       names: teams.names,
       ratings: teams.ratings,
+      satOutLast: teams.satOutLast,
+      matchesTonight: teams.matchesTonight,
     );
   }
 
@@ -275,6 +308,8 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
         onBreak: teams.onBreak,
         names: teams.names,
         ratings: teams.ratings,
+        satOutLast: teams.satOutLast,
+        matchesTonight: teams.matchesTonight,
         avoid: teams._current,
       );
       if (!sameSplit(next._current, teams._current)) {

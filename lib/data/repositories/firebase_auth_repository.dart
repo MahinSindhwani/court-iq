@@ -34,6 +34,13 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() => _auth.signOut();
 
+  @override
+  Future<String> fetchName(String uid) async {
+    final user = await _firestore.getDocument('users/$uid');
+    final name = user?['name'];
+    return name is String ? name : 'Unknown';
+  }
+
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {
       return await call();

@@ -30,7 +30,7 @@ When the admin leaves, the member who joined earliest becomes admin. When the la
 - A name is 1–30 characters and can be changed later from your own profile; the change shows in every group.
 - A person can be in many groups. Ratings, ranks and stakes are separate in each group.
 - The person who creates a group becomes its admin. Others join with a 6-letter invite code (capital letters without I and O). The code has a copy button.
-- My groups shows each group's name, player count and an Admin tag.
+- My groups shows each group's name, player count and an Admin tag, and "A session is in progress" while a session is open.
 - When a player leaves or is removed, their past matches stay, so nobody else's rating changes. They are hidden from the leaderboard and appear only as a name in old matches.
 
 ## Sessions

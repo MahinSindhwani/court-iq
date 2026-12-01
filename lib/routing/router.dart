@@ -6,6 +6,7 @@ import '../ui/groups/widgets/my_groups_screen.dart';
 import '../ui/profile/widgets/profile_screen.dart';
 import '../ui/ranks/widgets/ranks_screen.dart';
 import '../ui/session/widgets/session_screen.dart';
+import '../ui/teams/widgets/team_maker_screen.dart';
 
 final router = GoRouter(
   initialLocation: '/groups',
@@ -29,6 +30,11 @@ final router = GoRouter(
               path: 'settings',
               builder: (context, state) =>
                   GroupSettingsScreen(groupId: state.pathParameters['gid']!),
+            ),
+            GoRoute(
+              path: 'teams',
+              builder: (context, state) =>
+                  TeamMakerScreen(groupId: state.pathParameters['gid']!),
             ),
           ],
         ),

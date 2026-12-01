@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/confirm_dialog.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
@@ -32,34 +33,6 @@ class GroupSettingsScreen extends ConsumerWidget {
   }
 }
 
-/// Asks before an action. Returns true when the user confirms.
-Future<bool> _confirm(
-  BuildContext context, {
-  required String title,
-  required String message,
-  required String action,
-}) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          style: TextButton.styleFrom(foregroundColor: AppColors.coralText),
-          child: Text(action),
-        ),
-      ],
-    ),
-  );
-  return confirmed ?? false;
-}
-
 class _Body extends ConsumerWidget {
   const _Body({required this.groupId, required this.settings});
 
@@ -67,7 +40,7 @@ class _Body extends ConsumerWidget {
   final GroupSettings settings;
 
   Future<void> _leave(BuildContext context, WidgetRef ref) async {
-    final confirmed = await _confirm(
+    final confirmed = await confirmDialog(
       context,
       title: 'Leave ${settings.name}?',
       message: settings.leaveQuestion,
@@ -81,7 +54,7 @@ class _Body extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final confirmed = await _confirm(
+    final confirmed = await confirmDialog(
       context,
       title: 'Delete ${settings.name}?',
       message: "This deletes the group for everyone. It can't be undone.",
@@ -182,7 +155,7 @@ class _PlayerRow extends ConsumerWidget {
         'Remove',
       ),
     };
-    final confirmed = await _confirm(
+    final confirmed = await confirmDialog(
       context,
       title: title,
       message: message,

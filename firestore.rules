@@ -1,7 +1,12 @@
 rules_version = '2';
 
 // Data model (docs/PLAN.md):
-//   users/{uid}   name: string, 1-30 characters, trimmed. Written by the user.
+//   users/{uid}                 name
+//   invites/{code}              groupId, groupName
+//   groups/{gid}                name, adminId, inviteCode, createdAt
+//   groups/{gid}/members/{uid}  uid, name, groupName, joinedAt, code
+// Names are strings of 1-30 characters with no spaces around them. Codes are
+// 6 capital letters without I and O.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -14,19 +19,103 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    function groupPath(gid) {
+      return /databases/$(database)/documents/groups/$(gid);
+    }
+
+    function invitePath(code) {
+      return /databases/$(database)/documents/invites/$(code);
+    }
+
+    function isMember(gid) {
+      return signedIn() && exists(
+          /databases/$(database)/documents/groups/$(gid)/members/$(request.auth.uid));
+    }
+
     function validName(name) {
       return name is string && name.size() >= 1 && name.size() <= 30
           && name.trim() == name;
+    }
+
+    function validCode(code) {
+      return code is string && code.matches('^[A-HJ-NP-Z]{6}$');
     }
 
     function validUser(data) {
       return data.keys().hasOnly(['name']) && validName(data.name);
     }
 
+    // Creating a group writes the group, its admin's member doc and its invite
+    // in one batch. getAfter and existsAfter see the batch as if it were done.
+    function validNewGroup(gid, data) {
+      return data.keys().hasOnly(['name', 'adminId', 'inviteCode', 'createdAt'])
+          && validName(data.name)
+          && data.adminId == request.auth.uid
+          && validCode(data.inviteCode)
+          && data.createdAt == request.time
+          // An invite that exists already means another group has this code.
+          && !exists(invitePath(data.inviteCode))
+          && getAfter(invitePath(data.inviteCode)).data.groupId == gid
+          && existsAfter(
+              /databases/$(database)/documents/groups/$(gid)/members/$(request.auth.uid));
+    }
+
+    // Only the new group's admin, in the batch that creates the group.
+    function validInvite(code, data) {
+      let group = getAfter(groupPath(data.groupId)).data;
+      return data.keys().hasOnly(['groupId', 'groupName'])
+          && !exists(groupPath(data.groupId))
+          && group.adminId == request.auth.uid
+          && group.inviteCode == code
+          && group.name == data.groupName;
+    }
+
+    // A member's name is their saved name, or "Unknown" when none was saved.
+    function isOwnName(name) {
+      let user = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(user) ? get(user).data.name == name : name == 'Unknown';
+    }
+
+    // Knowing the group's code is what lets someone join it.
+    function validNewMember(gid, uid, data) {
+      let group = getAfter(groupPath(gid)).data;
+      return data.keys().hasOnly(['uid', 'name', 'groupName', 'joinedAt', 'code'])
+          && data.uid == uid
+          && validName(data.name)
+          && isOwnName(data.name)
+          && data.groupName == group.name
+          && data.code == group.inviteCode
+          && data.joinedAt == request.time;
+    }
+
     // Any player may see another player's name; nobody can list all users.
     match /users/{uid} {
       allow get: if signedIn();
       allow create, update: if isSelf(uid) && validUser(request.resource.data);
+    }
+
+    // Get only: guessing codes one at a time is the only way to find a group.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && validInvite(code, request.resource.data);
+    }
+
+    match /groups/{gid} {
+      allow get: if isMember(gid);
+      allow create: if signedIn() && validNewGroup(gid, request.resource.data);
+
+      // Your own member doc can be read before joining, to check whether you
+      // are already in the group.
+      match /members/{uid} {
+        allow get: if isMember(gid) || isSelf(uid);
+        allow list: if isMember(gid);
+        allow create: if isSelf(uid) && validNewMember(gid, uid, request.resource.data);
+      }
+    }
+
+    // My groups: a collection-group query for the member docs with your uid.
+    match /{path=**}/members/{memberId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     // Everything not matched above is denied.

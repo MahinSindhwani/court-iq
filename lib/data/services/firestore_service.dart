@@ -23,6 +23,17 @@ class FirestoreService {
       .snapshots()
       .map((snapshot) => snapshot.docs.map(_toMap).toList());
 
+  /// The documents in a collection whose [field] equals [value].
+  Stream<List<Map<String, dynamic>>> watchQuery(
+    String path,
+    String field,
+    Object value,
+  ) => _db
+      .collection(path)
+      .where(field, isEqualTo: value)
+      .snapshots()
+      .map((snapshot) => snapshot.docs.map(_toMap).toList());
+
   /// Every collection named [collection] anywhere in the database, filtered
   /// by one field.
   Stream<List<Map<String, dynamic>>> watchCollectionGroup(
@@ -47,8 +58,22 @@ class FirestoreService {
     return snapshot.docs.map(_toMap).toList();
   }
 
-  Future<void> updateDocument(String path, Map<String, dynamic> data) =>
-      _db.doc(path).update(data);
+  /// Changes only the given fields. [addToList] and [removeFromList] add or
+  /// remove one value in a list field without overwriting what others added
+  /// at the same moment. Fields named in [serverTime] get the server's time.
+  Future<void> updateDocument(
+    String path,
+    Map<String, dynamic> data, {
+    Map<String, Object> addToList = const {},
+    Map<String, Object> removeFromList = const {},
+    List<String> serverTime = const [],
+  }) => _db.doc(path).update({
+    ..._withServerTime(data, serverTime),
+    for (final entry in addToList.entries)
+      entry.key: FieldValue.arrayUnion([entry.value]),
+    for (final entry in removeFromList.entries)
+      entry.key: FieldValue.arrayRemove([entry.value]),
+  });
 
   Future<void> deleteDocument(String path) => _db.doc(path).delete();
 

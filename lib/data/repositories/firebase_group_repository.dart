@@ -115,12 +115,13 @@ class FirebaseGroupRepository implements GroupRepository {
     final group = await _service.getDocument('groups/$groupId');
     if (group == null) return;
     final members = await _service.getCollection('groups/$groupId/members');
+    final sessions = await _service.getCollection('groups/$groupId/sessions');
     // Firestore keeps a subcollection when its parent is deleted, so every
-    // member doc is deleted by hand, or it would stay in other players'
-    // My groups.
+    // doc under the group is deleted by hand; a member doc left behind would
+    // stay in other players' My groups.
     await _service.writeBatch(
       delete: [
-        for (final member in members) member['path'] as String,
+        for (final doc in [...members, ...sessions]) doc['path'] as String,
         'invites/${group['inviteCode']}',
         'groups/$groupId',
       ],

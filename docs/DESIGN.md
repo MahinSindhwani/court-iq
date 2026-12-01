@@ -18,10 +18,11 @@ The admin is a moderator, not a gatekeeper. Members can run a normal night witho
 | Propose, accept or settle stakes | Yes | |
 | Delete any match | | Yes |
 | Remove a member | | Yes |
-| Rename or delete the group | | Yes (later) |
+| Delete the group | | Yes |
+| Rename the group | | Yes (later) |
 | Hand off the admin role | | Yes |
 
-If the admin leaves without handing off, the member who joined earliest becomes admin (later; in the course build the admin must hand off first).
+When the admin leaves, the member who joined earliest becomes admin. When the last player leaves, the group is deleted. The admin can also delete the group for everyone; this cannot be undone.
 
 ## Accounts and groups
 
@@ -117,7 +118,8 @@ A stake is a friendly bet on a match. The app only keeps a record; no money move
 | A match is undone or deleted | Ratings recalculate as if it never happened. Its stake is cancelled, along with any double or nothing that came from it. |
 | A match with a stake ends in a draw | The stake is cancelled. |
 | A player leaves or is removed | Their matches stay. They are hidden from the leaderboard. |
-| The admin leaves without handing off | Later: the member who joined earliest becomes admin. Course build: the admin must hand off first. |
+| The admin leaves | The member who joined earliest becomes admin. |
+| The last player leaves | The group, its members and its invite are deleted. |
 | Nobody ends the session | Later: it ends on its own after a few quiet hours. |
 | Someone checks in but sits out all night | It counts as a missed session. |
 | Weak signal at the gym | Firestore's offline cache keeps the app working and syncs later. Ratings need no transactions because they are calculated, not stored. |
@@ -127,7 +129,7 @@ A stake is a friendly bet on a match. The app only keeps a record; no money move
 
 | Area | In the course build | Later |
 |---|---|---|
-| Accounts and groups (core 1) | Email sign-in, many groups, invite codes, admin removes members and hands off the role, leave group | Auto handoff, reset invite code, rename or delete the group |
+| Accounts and groups (core 1) | Email sign-in, many groups, invite codes, admin removes members and hands off the role, leave group with automatic handoff, delete the group | Reset invite code, rename the group |
 | Sessions (core 2) | Any member starts or ends a session, checks in self or a friend, Take a break | Auto-end after quiet hours |
 | Team maker (core 3) | Singles and doubles, balanced or random among fair splits, re-roll, manual swaps, sit-out rotation | Multiple courts at once |
 | Record a match (core 4) | Sets, targets 7/11/15/21, win by 2 with no cap, draws, 5-minute undo, admin delete | |

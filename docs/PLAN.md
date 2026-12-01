@@ -18,7 +18,7 @@ The task list lives in GitHub: issue #19 links every issue, in order. This file 
 | O3 | Win streaks | Optional | #16 |
 | O2 | Stakes | Optional | #17 |
 
-Might add if there is time: forgot password, auto-ending sessions, automatic admin handoff, reset invite code, rename or delete group, dark mode, notifications, multiple courts, tournaments.
+Might add if there is time: forgot password, auto-ending sessions, reset invite code, rename group, dark mode, notifications, multiple courts, tournaments.
 
 ## Domain models (`lib/domain/models/`)
 
@@ -49,7 +49,7 @@ Each slice is one GitHub issue and one branch: a flow a user can see, from the s
 | #3 Theme | preview | none | none | none | the preview matches the mockup |
 | #4 Sign in | Sign in (1) | `AuthViewModel`, `authStateProvider` | `AuthRepository`: `authStateChanges`, `signUp(name, email, password)`, `signIn`, `signOut` | `AuthViewModel` errors, `validateName` | sign up on the emulator; `users/{uid}` has the name |
 | #5 Groups | My groups (2), Create or join (3) | `MyGroupsViewModel`, `CreateJoinViewModel` | `GroupRepository`: `watchMyGroups`, `createGroup`, `joinWithCode`, `watchGroup`, `watchMembers` | join with a missing code | a second account joins with the code |
-| #6 Group settings | Members and settings (11) | `GroupSettingsViewModel` | `removeMember`, `handOffAdmin`, `leaveGroup` | the admin cannot leave before handing off | the admin removes a member |
+| #6 Group settings | Members and settings (11) | `GroupSettingsViewModel` | `removeMember`, `handOffAdmin`, `leaveGroup`, `deleteGroup` | the admin leaving hands off to the earliest joiner; the last player leaving deletes the group | the admin removes a member |
 | #7 Sessions | Session (4) | `SessionViewModel` | `SessionRepository`: `watchOpenSession`, `watchSessions`, `startSession`, `endSession`, `checkIn`, `checkOut`, `setBreak` | `checkIn` with the fake | two accounts see check-ins live |
 | #8 Team maker | Team maker (5) | `TeamMakerViewModel` | none new | `fairSplits`, `pickSplit`, rotation | teams re-roll and swap |
 | #9 Record a match | Record match (6) | `RecordMatchViewModel` | `MatchRepository`: `watchMatches`, `addMatch` | `isValidSet`, `matchResult` | a valid match saves; 21–20 cannot |
@@ -82,14 +82,16 @@ Roles: **signed in** (any signed-in user), **self** (the uid in the path is your
 | Path | get | list | create | update | delete |
 |---|---|---|---|---|---|
 | `users/{uid}` | signed in | no | self; only `name`, 1–30, trimmed | self; only `name`, 1–30, trimmed | no |
-| `invites/{code}` | signed in | no | the group's admin in the creating batch (`getAfter`), with the group's code and name | no | no |
-| `groups/{gid}` | member | no | signed in; `adminId == uid`, valid name and code, server time; its invite and admin member in the same batch, and the code not taken | admin; only `adminId`, and the new admin is a member | no |
-| `members/{uid}` | member; or self (to check before joining) | member; and your own docs through the collection-group query | self; `code` and `groupName` match the group (`getAfter`), `name` is your saved name (or "Unknown"), server time | self; only `name`, 1–30 | self if not the admin; admin for anyone but themselves |
+| `invites/{code}` | signed in | no | the group's admin in the creating batch (`getAfter`), with the group's code and name | no | the admin, in the batch that deletes the group |
+| `groups/{gid}` | member | no | signed in; `adminId == uid`, valid name and code, server time; its invite and admin member in the same batch, and the code not taken | admin; only `adminId`, and the new admin is a member | admin; the invite and the admin's member doc are deleted in the same batch |
+| `members/{uid}` | member; or self (to check before joining) | member; and your own docs through the collection-group query | self; `code` and `groupName` match the group (`getAfter`), `name` is your saved name (or "Unknown"), server time | self; only `name`, 1–30 | self if not the admin, or the admin when the same batch hands off or deletes the group; the admin for anyone else |
 | `sessions/{sid}` | member | member | member; `startedBy == uid`, `open == true`, `endedAt == null`, server time | member; only `open`, `endedAt`, `checkedIn`, `onBreak` | no |
 | `matches/{mid}` | member | member | member; a valid match (below) | no | admin; or the recorder within 5 minutes of `createdAt` |
 | `stakes/{id}` | member | member | member who is a player in it; `acceptedBy == [uid]`, `paid == false` | a player adds only themselves to `acceptedBy`; or a winner of the linked match sets `paid` and `matchId` | no |
 
 My groups uses a collection-group query on `members` where `uid == me`; `firestore.indexes.json` holds its index.
+
+Deleting a group deletes every document under it by hand, because Firestore keeps subcollections when their parent is deleted. Each later collection (sessions, matches, stakes) must be added to that batch, and its rules must let the admin delete it then.
 
 ## Rules sketch
 
@@ -181,7 +183,7 @@ Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's la
 /groups/:gid/players/:uid                Profile (9)          bottom bar (your own uid)
 /groups/:gid/players/:uid/head-to-head   Head-to-head (O1)
 /groups/:gid/stakes                      Stakes (10)
-/groups/:gid/settings                    Members and settings (11)
+/groups/:gid/session/settings            Members and settings (11)
 ```
 
 The signed-out sign-in screen (1) comes from `AuthGate`, not the router, as in A3.
@@ -194,7 +196,7 @@ Written in the same branch as the code they test, on the fake repositories. At l
 |---|---|
 | `AuthViewModel` sign-up and sign-in errors (fake `AuthRepository`) | #4 |
 | `FakeGroupRepository` / join view model rejects a missing invite code | #5 |
-| `GroupSettingsViewModel` refuses to let the admin leave before handing off | #6 |
+| `GroupSettingsViewModel`: the admin leaving hands off to the earliest joiner; the last player leaving deletes the group | #6 |
 | `SessionViewModel.checkIn` with a `ProviderContainer` and the fake repository | #7 |
 | `fairSplits`, `pickSplit` (seeded `Random`), rotation | #8 |
 | `isValidSet`, `matchResult` | #9 |

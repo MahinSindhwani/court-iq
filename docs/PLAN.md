@@ -138,7 +138,7 @@ Checked-in players not on a break, ordered by: sat out the previous match first,
 ### Team balancer
 - Doubles has 3 splits of 4 players; singles has 1.
 - `gap = |avg(A) - avg(B)|` using ratings in that mode.
-- Fair splits: every split with `gap <= minGap + 25`. Pick one at random (`Random` is passed in). Re-roll picks another fair split. Tap two players to swap them.
+- Fair splits: every split with `gap <= minGap + 25`. Pick one at random (`Random` is passed in). Re-roll draws again with the same rotation, so someone sitting out can come in when tied; otherwise it picks another fair split. Tap two players to swap them.
 
 ### Ratings (per player, per mode, starting at 1000)
 Process the group's matches oldest first:

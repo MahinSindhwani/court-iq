@@ -51,7 +51,7 @@ One game runs at a time. The app proposes teams, and players can change them.
 2. **Who plays:** if more players are checked in than the game needs, the player who sat out last match plays first, then whoever has played the fewest games tonight. Nobody sits out twice in a row. Players on a break are skipped.
 3. **Balance:** the app tries every split (3 for doubles) and picks the one with the closest average ratings.
 4. **Mix it up:** if several splits are within 25 rating points of the fairest, it picks one at random, so partners change. This also covers a new group where everyone is at 1000.
-5. **Re-roll or swap:** re-roll picks another fair split. Players can swap people by hand; ratings still update normally.
+5. **Re-roll or swap:** re-roll picks another fair split, or brings in someone sitting out when the rotation has a tie. Players can swap people by hand; ratings still update normally.
 
 With 3 players the app suggests singles with 1 sitting out; with 5, doubles with 1 sitting out. There is no 2 vs 1.
 

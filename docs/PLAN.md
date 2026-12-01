@@ -83,8 +83,8 @@ Roles: **signed in** (any signed-in user), **self** (the uid in the path is your
 |---|---|---|---|---|---|
 | `users/{uid}` | signed in | no | self; only `name`, 1–30, trimmed | self; only `name`, 1–30, trimmed | no |
 | `invites/{code}` | signed in | no | the group's admin in the creating batch (`getAfter`), with the group's code and name | no | no |
-| `groups/{gid}` | member | no | signed in; `adminId == uid`, valid name and code, server time | admin; only `adminId`, and the new admin is a member | no |
-| `members/{uid}` | member | member; and your own docs through the collection-group query | self; `code` and `groupName` match the group (`getAfter`), server time | self; only `name`, 1–30 | self if not the admin; admin for anyone but themselves |
+| `groups/{gid}` | member | no | signed in; `adminId == uid`, valid name and code, server time; its invite and admin member in the same batch, and the code not taken | admin; only `adminId`, and the new admin is a member | no |
+| `members/{uid}` | member; or self (to check before joining) | member; and your own docs through the collection-group query | self; `code` and `groupName` match the group (`getAfter`), `name` is your saved name (or "Unknown"), server time | self; only `name`, 1–30 | self if not the admin; admin for anyone but themselves |
 | `sessions/{sid}` | member | member | member; `startedBy == uid`, `open == true`, `endedAt == null`, server time | member; only `open`, `endedAt`, `checkedIn`, `onBreak` | no |
 | `matches/{mid}` | member | member | member; a valid match (below) | no | admin; or the recorder within 5 minutes of `createdAt` |
 | `stakes/{id}` | member | member | member who is a player in it; `acceptedBy == [uid]`, `paid == false` | a player adds only themselves to `acceptedBy`; or a winner of the linked match sets `paid` and `matchId` | no |

@@ -14,6 +14,16 @@ class AuthGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The router outlives a sign-out, so a new sign-in starts at My groups
+    // instead of the last user's page. A reload while signed in skips this
+    // because the previous state is still loading, so the URL is kept.
+    ref.listen(authStateProvider, (previous, next) {
+      final signedIn =
+          previous?.hasValue == true &&
+          previous!.value == null &&
+          next.value != null;
+      if (signedIn) router.go('/groups');
+    });
     final userAsync = ref.watch(authStateProvider);
     return userAsync.when(
       loading: () => const _App(home: Scaffold(body: Loading())),

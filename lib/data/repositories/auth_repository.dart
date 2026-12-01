@@ -22,6 +22,9 @@ abstract class AuthRepository {
   Future<void> signIn(String email, String password);
 
   Future<void> signOut();
+
+  /// The user's saved name, or "Unknown" when it is missing.
+  Future<String> fetchName(String uid);
 }
 
 class FakeAuthRepository implements AuthRepository {
@@ -52,4 +55,7 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async => _user.add(null);
+
+  @override
+  Future<String> fetchName(String uid) async => names[uid] ?? 'Unknown';
 }

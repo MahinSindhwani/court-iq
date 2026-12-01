@@ -18,7 +18,7 @@ let env;
 
 before(async () => {
   env = await initializeTestEnvironment({
-    projectId: 'demo-courtiq',
+    projectId: 'demo-courtiq-users',
     firestore: { rules: readFileSync('../../firestore.rules', 'utf8') },
   });
 });

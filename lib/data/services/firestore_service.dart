@@ -42,16 +42,32 @@ class FirestoreService {
     List<String> serverTime = const [],
   }) => _db.doc(path).set(_withServerTime(data, serverTime));
 
-  /// Writes every document together: all of them or none. Fields named in
+  Future<List<Map<String, dynamic>>> getCollection(String path) async {
+    final snapshot = await _db.collection(path).get();
+    return snapshot.docs.map(_toMap).toList();
+  }
+
+  Future<void> updateDocument(String path, Map<String, dynamic> data) =>
+      _db.doc(path).update(data);
+
+  Future<void> deleteDocument(String path) => _db.doc(path).delete();
+
+  /// Applies every change together: all of them or none. Fields named in
   /// [serverTime] get the server's time.
-  Future<void> setBatch(
-    Map<String, Map<String, dynamic>> docs, {
+  Future<void> writeBatch({
+    Map<String, Map<String, dynamic>> set = const {},
+    Map<String, Map<String, dynamic>> update = const {},
+    List<String> delete = const [],
     List<String> serverTime = const [],
   }) {
     final batch = _db.batch();
-    docs.forEach((path, data) {
+    set.forEach((path, data) {
       batch.set(_db.doc(path), _withServerTime(data, serverTime));
     });
+    update.forEach((path, data) => batch.update(_db.doc(path), data));
+    for (final path in delete) {
+      batch.delete(_db.doc(path));
+    }
     return batch.commit();
   }
 

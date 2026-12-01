@@ -30,8 +30,8 @@ class FirebaseGroupRepository implements GroupRepository {
     required String userName,
   }) => _guard(() async {
     final groupId = _service.newId('groups');
-    await _service.setBatch(
-      {
+    await _service.writeBatch(
+      set: {
         'groups/$groupId': {
           'name': name,
           'adminId': uid,

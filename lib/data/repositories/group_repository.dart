@@ -38,6 +38,17 @@ abstract class GroupRepository {
   Stream<Group> watchGroup(String groupId);
 
   Stream<List<Member>> watchMembers(String groupId);
+
+  Future<void> removeMember(String groupId, String uid);
+
+  Future<void> handOffAdmin(String groupId, String uid);
+
+  /// Leaves the group. An admin passes [newAdminId], who becomes admin in the
+  /// same write.
+  Future<void> leaveGroup(String groupId, String uid, {String? newAdminId});
+
+  /// Deletes the group, its invite and every member for good.
+  Future<void> deleteGroup(String groupId);
 }
 
 class FakeGroupRepository implements GroupRepository {
@@ -96,6 +107,38 @@ class FakeGroupRepository implements GroupRepository {
   @override
   Stream<List<Member>> watchMembers(String groupId) =>
       Stream.value(members[groupId] ?? const []);
+
+  @override
+  Future<void> removeMember(String groupId, String uid) async =>
+      members[groupId]!.removeWhere((member) => member.uid == uid);
+
+  @override
+  Future<void> handOffAdmin(String groupId, String uid) async {
+    final group = groups[groupId]!;
+    groups[groupId] = Group(
+      id: group.id,
+      name: group.name,
+      adminId: uid,
+      inviteCode: group.inviteCode,
+      createdAt: group.createdAt,
+    );
+  }
+
+  @override
+  Future<void> leaveGroup(
+    String groupId,
+    String uid, {
+    String? newAdminId,
+  }) async {
+    if (newAdminId != null) await handOffAdmin(groupId, newAdminId);
+    await removeMember(groupId, uid);
+  }
+
+  @override
+  Future<void> deleteGroup(String groupId) async {
+    groups.remove(groupId);
+    members.remove(groupId);
+  }
 
   Member _member(String groupId, String groupName, String uid, String name) =>
       Member(

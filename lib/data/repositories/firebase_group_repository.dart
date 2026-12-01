@@ -90,6 +90,43 @@ class FirebaseGroupRepository implements GroupRepository {
         (Object _) => throw const GroupException("Couldn't load the players."),
       );
 
+  @override
+  Future<void> removeMember(String groupId, String uid) =>
+      _guard(() => _service.deleteDocument('groups/$groupId/members/$uid'));
+
+  @override
+  Future<void> handOffAdmin(String groupId, String uid) => _guard(
+    () => _service.updateDocument('groups/$groupId', {'adminId': uid}),
+  );
+
+  @override
+  Future<void> leaveGroup(String groupId, String uid, {String? newAdminId}) =>
+      _guard(
+        () => _service.writeBatch(
+          update: {
+            if (newAdminId != null) 'groups/$groupId': {'adminId': newAdminId},
+          },
+          delete: ['groups/$groupId/members/$uid'],
+        ),
+      );
+
+  @override
+  Future<void> deleteGroup(String groupId) => _guard(() async {
+    final group = await _service.getDocument('groups/$groupId');
+    if (group == null) return;
+    final members = await _service.getCollection('groups/$groupId/members');
+    // Firestore keeps a subcollection when its parent is deleted, so every
+    // member doc is deleted by hand, or it would stay in other players'
+    // My groups.
+    await _service.writeBatch(
+      delete: [
+        for (final member in members) member['path'] as String,
+        'invites/${group['inviteCode']}',
+        'groups/$groupId',
+      ],
+    );
+  });
+
   Map<String, dynamic> _memberData(
     String uid,
     String name,

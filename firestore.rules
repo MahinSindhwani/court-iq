@@ -5,6 +5,8 @@ rules_version = '2';
 //   invites/{code}              groupId, groupName
 //   groups/{gid}                name, adminId, inviteCode, createdAt
 //   groups/{gid}/members/{uid}  uid, name, groupName, joinedAt, code
+//   groups/{gid}/sessions/{sid} startedBy, startedAt, endedAt, open,
+//                               checkedIn, onBreak
 // Names are strings of 1-30 characters with no spaces around them. Codes are
 // 6 capital letters without I and O.
 
@@ -91,6 +93,38 @@ service cloud.firestore {
               || getAfter(groupPath(gid)).data.adminId != uid);
     }
 
+    // Starting a session checks in only the starter.
+    function validNewSession(data) {
+      return data.keys().hasOnly(
+              ['startedBy', 'startedAt', 'endedAt', 'open', 'checkedIn', 'onBreak'])
+          && data.startedBy == request.auth.uid
+          && data.startedAt == request.time
+          && data.endedAt == null
+          && data.open == true
+          && data.checkedIn == [request.auth.uid]
+          && data.onBreak == [];
+    }
+
+    // An open session changes one player at a time, and only members can be
+    // added. Closing it stamps the server time; a closed session never changes.
+    function validSessionUpdate(gid) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let added = after.checkedIn.removeAll(before.checkedIn);
+      return before.open == true
+          && after.diff(before).affectedKeys()
+              .hasOnly(['open', 'endedAt', 'checkedIn', 'onBreak'])
+          && after.checkedIn is list && after.onBreak is list
+          && after.checkedIn.size() <= 50
+          && after.checkedIn.toSet().size() == after.checkedIn.size()
+          && after.onBreak.toSet().size() == after.onBreak.size()
+          && after.onBreak.hasOnly(after.checkedIn)
+          && added.size() <= 1
+          && (added.size() == 0 || exists(memberPath(gid, added[0])))
+          && ((after.open == true && after.endedAt == null)
+              || (after.open == false && after.endedAt == request.time));
+    }
+
     // A member's name is their saved name, or "Unknown" when none was saved.
     function isOwnName(name) {
       let user = /databases/$(database)/documents/users/$(request.auth.uid);
@@ -141,6 +175,14 @@ service cloud.firestore {
         allow create: if isSelf(uid) && validNewMember(gid, uid, request.resource.data);
         allow delete: if canLeave(gid, uid)
             || (isAdmin(gid) && uid != request.auth.uid);
+      }
+
+      match /sessions/{sid} {
+        allow read: if isMember(gid);
+        allow create: if isMember(gid) && validNewSession(request.resource.data);
+        allow update: if isMember(gid) && validSessionUpdate(gid);
+        // Only in the batch that deletes the whole group.
+        allow delete: if isAdmin(gid) && !existsAfter(groupPath(gid));
       }
     }
 

@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/error_message.dart';
+import '../../core/loading.dart';
+import '../view_models/auth_view_model.dart';
+
+class SignInScreen extends ConsumerStatefulWidget {
+  const SignInScreen({super.key});
+
+  @override
+  ConsumerState<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends ConsumerState<SignInScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _creating = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    final auth = ref.read(authViewModelProvider.notifier);
+    if (_creating) {
+      auth.signUp(_name.text, _email.text, _password.text);
+    } else {
+      auth.signIn(_email.text, _password.text);
+    }
+  }
+
+  /// Starts the other mode with empty fields, no field errors and no old
+  /// sign-in error.
+  void _switchMode() {
+    _name.clear();
+    _email.clear();
+    _password.clear();
+    _formKey.currentState!.reset();
+    ref.read(authViewModelProvider.notifier).clearError();
+    setState(() => _creating = !_creating);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final authAsync = ref.watch(authViewModelProvider);
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              const SizedBox(height: 48),
+              Text('Court IQ', style: text.headlineSmall),
+              const SizedBox(height: 4),
+              Text(
+                _creating
+                    ? 'Create your account.'
+                    : 'Sign in to see your groups.',
+                style: text.bodySmall,
+              ),
+              const SizedBox(height: 32),
+              if (_creating) ...[
+                TextFormField(
+                  controller: _name,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                  textCapitalization: TextCapitalization.words,
+                  validator: validateName,
+                ),
+                const SizedBox(height: 12),
+              ],
+              TextFormField(
+                controller: _email,
+                decoration: const InputDecoration(labelText: 'Email'),
+                keyboardType: TextInputType.emailAddress,
+                validator: validateEmail,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _password,
+                decoration: const InputDecoration(labelText: 'Password'),
+                obscureText: true,
+                validator: validatePassword,
+              ),
+              const SizedBox(height: 16),
+              if (authAsync.hasError) ...[
+                ErrorMessage(error: authAsync.error!),
+                const SizedBox(height: 12),
+              ],
+              if (authAsync.isLoading)
+                const Loading()
+              else
+                FilledButton(
+                  onPressed: _submit,
+                  child: Text(_creating ? 'Create account' : 'Sign in'),
+                ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: authAsync.isLoading ? null : _switchMode,
+                child: Text(
+                  _creating
+                      ? 'Have an account? Sign in'
+                      : 'New here? Create an account',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -29,7 +29,7 @@ class GroupCard {
 }
 
 /// The player count and Admin tag for one card on My groups.
-final groupCardProvider = FutureProvider.family<GroupCard, String>((
+final groupCardProvider = FutureProvider.autoDispose.family<GroupCard, String>((
   ref,
   groupId,
 ) async {

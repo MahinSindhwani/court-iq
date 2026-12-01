@@ -234,10 +234,12 @@ class _OpenSession extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               flex: 7,
-              // Opens the team maker once it is built.
-              child: FilledButton(onPressed: null, child: Text('Make teams')),
+              child: FilledButton(
+                onPressed: () => context.go('/groups/$groupId/session/teams'),
+                child: const Text('Make teams'),
+              ),
             ),
           ],
         ),

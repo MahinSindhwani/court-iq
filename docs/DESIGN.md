@@ -152,7 +152,7 @@ Approved mockup: https://claude.ai/artifact/92WdyW99vQdbaYfSadrdrn (Session, Tea
 | Primary (court green) | `#1F6F4A`; tint `#DCEFE3` |
 | Coral | fill `#E5674B`; text `#C4472C`. Losses, rating drops, destructive actions |
 | Text | `#1C1F1D`; secondary `#6B716D` |
-| Font | Inter, bundled as an asset; tabular figures for numbers |
+| Font | Roboto (the Android default); tabular figures for numbers |
 | Theme | Material 3, light only, portrait only |
 
 Rank badges are tinted pills:

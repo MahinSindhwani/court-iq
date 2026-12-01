@@ -6,8 +6,8 @@ import '../../../domain/models/member.dart';
 import '../../auth/widgets/sign_out_button.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
-import '../../core/theme.dart';
 import '../view_models/my_groups_view_model.dart';
+import 'admin_tag.dart';
 
 class MyGroupsScreen extends ConsumerWidget {
   const MyGroupsScreen({super.key});
@@ -94,31 +94,8 @@ class _GroupTile extends ConsumerWidget {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         subtitle: Text(card?.players ?? ' '),
-        trailing: card?.isAdmin == true ? const _AdminTag() : null,
+        trailing: card?.isAdmin == true ? const AdminTag() : null,
         onTap: () => context.go('/groups/${member.groupId}/session'),
-      ),
-    );
-  }
-}
-
-class _AdminTag extends StatelessWidget {
-  const _AdminTag();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.greenTint,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: const Text(
-        'Admin',
-        style: TextStyle(
-          color: AppColors.green,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
       ),
     );
   }

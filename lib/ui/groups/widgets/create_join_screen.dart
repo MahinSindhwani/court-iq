@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../view_models/create_join_view_model.dart';
+import 'invite_code_card.dart';
 
 class CreateJoinScreen extends ConsumerStatefulWidget {
   const CreateJoinScreen({super.key, this.join = false});
@@ -118,13 +118,6 @@ class _Created extends StatelessWidget {
 
   final NewGroup group;
 
-  Future<void> _copy(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: group.code));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Code copied.')));
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -135,26 +128,7 @@ class _Created extends StatelessWidget {
         const SizedBox(height: 4),
         Text('Share this code so friends can join.', style: text.bodySmall),
         const SizedBox(height: 24),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    group.code,
-                    style: text.headlineSmall?.copyWith(letterSpacing: 4),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.copy),
-                  tooltip: 'Copy code',
-                  onPressed: () => _copy(context),
-                ),
-              ],
-            ),
-          ),
-        ),
+        InviteCodeCard(code: group.code),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: () => context.go('/groups/${group.id}/session'),

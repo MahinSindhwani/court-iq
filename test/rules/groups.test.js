@@ -32,8 +32,8 @@ before(async () => {
 
 after(() => env.cleanup());
 
-// Alice is the admin of g1 (code ABCDEF). Bob is in no group. Carol never
-// saved a name.
+// Alice is the admin of g1 (code ABCDEF) and Dev is a member. Bob is in no
+// group. Carol never saved a name.
 beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (context) => {
@@ -41,6 +41,7 @@ beforeEach(async () => {
     const now = Timestamp.now();
     await setDoc(doc(db, 'users/alice'), { name: 'Alice' });
     await setDoc(doc(db, 'users/bob'), { name: 'Bob' });
+    await setDoc(doc(db, 'users/dev'), { name: 'Dev' });
     await setDoc(doc(db, 'groups/g1'), {
       name: 'Smashers',
       adminId: 'alice',
@@ -50,6 +51,13 @@ beforeEach(async () => {
     await setDoc(doc(db, 'groups/g1/members/alice'), {
       uid: 'alice',
       name: 'Alice',
+      groupName: 'Smashers',
+      joinedAt: now,
+      code: 'ABCDEF',
+    });
+    await setDoc(doc(db, 'groups/g1/members/dev'), {
+      uid: 'dev',
+      name: 'Dev',
       groupName: 'Smashers',
       joinedAt: now,
       code: 'ABCDEF',
@@ -132,10 +140,8 @@ describe('groups/{gid}', () => {
   test('a group cannot have extra fields', () =>
     assertFails(createGroup(as('bob'), 'bob', { group: { premium: true } })));
 
-  test('nobody can change or delete a group', async () => {
-    await assertFails(updateDoc(doc(as('alice'), 'groups/g1'), { name: 'X' }));
-    await assertFails(deleteDoc(doc(as('alice'), 'groups/g1')));
-  });
+  test('the admin cannot rename the group', () =>
+    assertFails(updateDoc(doc(as('alice'), 'groups/g1'), { name: 'X' })));
 });
 
 describe('invites/{code}', () => {
@@ -236,4 +242,78 @@ describe('groups/{gid}/members/{uid}', () => {
 
   test('nobody can query every member doc', () =>
     assertFails(getDocs(collectionGroup(as('alice'), 'members'))));
+});
+
+// Deletes g1, every member doc and the invite in one batch, as the app does.
+function deleteGroup(db, uids) {
+  const batch = writeBatch(db);
+  for (const uid of uids) batch.delete(doc(db, `groups/g1/members/${uid}`));
+  batch.delete(doc(db, 'invites/ABCDEF'));
+  batch.delete(doc(db, 'groups/g1'));
+  return batch.commit();
+}
+
+describe('hand off, leave, remove and delete', () => {
+  test('the admin can make a member admin', () =>
+    assertSucceeds(updateDoc(doc(as('alice'), 'groups/g1'), { adminId: 'dev' })));
+
+  test('the admin cannot make a non-member admin', () =>
+    assertFails(updateDoc(doc(as('alice'), 'groups/g1'), { adminId: 'bob' })));
+
+  test('a member cannot make themselves admin', () =>
+    assertFails(updateDoc(doc(as('dev'), 'groups/g1'), { adminId: 'dev' })));
+
+  test('the admin can leave by handing off in the same batch', () => {
+    const db = as('alice');
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'groups/g1'), { adminId: 'dev' });
+    batch.delete(doc(db, 'groups/g1/members/alice'));
+    return assertSucceeds(batch.commit());
+  });
+
+  test('the admin cannot leave without handing off', () =>
+    assertFails(deleteDoc(doc(as('alice'), 'groups/g1/members/alice'))));
+
+  test('a member can leave', () =>
+    assertSucceeds(deleteDoc(doc(as('dev'), 'groups/g1/members/dev'))));
+
+  test('the admin can remove a member', () =>
+    assertSucceeds(deleteDoc(doc(as('alice'), 'groups/g1/members/dev'))));
+
+  test('a member cannot remove someone else', () =>
+    assertFails(deleteDoc(doc(as('dev'), 'groups/g1/members/alice'))));
+
+  test('a non-member cannot remove a player', () =>
+    assertFails(deleteDoc(doc(as('bob'), 'groups/g1/members/dev'))));
+
+  test('the admin can delete the group with its members and invite', () =>
+    assertSucceeds(deleteGroup(as('alice'), ['alice', 'dev'])));
+
+  test('a member cannot delete the group', () =>
+    assertFails(deleteGroup(as('dev'), ['alice', 'dev'])));
+
+  test('the group cannot be deleted while its invite stays', () => {
+    const db = as('alice');
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'groups/g1/members/alice'));
+    batch.delete(doc(db, 'groups/g1/members/dev'));
+    batch.delete(doc(db, 'groups/g1'));
+    return assertFails(batch.commit());
+  });
+
+  test('the admin can delete a group of 15 players in one batch', async () => {
+    const others = Array.from({ length: 13 }, (_, i) => `p${i}`);
+    await env.withSecurityRulesDisabled(async (context) => {
+      for (const uid of others) {
+        await setDoc(doc(context.firestore(), `groups/g1/members/${uid}`), {
+          uid,
+          name: uid,
+          groupName: 'Smashers',
+          joinedAt: Timestamp.now(),
+          code: 'ABCDEF',
+        });
+      }
+    });
+    await assertSucceeds(deleteGroup(as('alice'), ['alice', 'dev', ...others]));
+  });
 });

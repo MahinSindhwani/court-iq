@@ -180,9 +180,10 @@ Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's la
 /groups/:gid/session/teams/record        Record match (6)
 /groups/:gid/session/matches/:mid        Match result (7)
 /groups/:gid/session/matches/:mid/edit   Record match (6), editing the score
-/groups/:gid/ranks                       Leaderboard (8)      bottom bar
-/groups/:gid/players/:uid                Profile (9)          bottom bar (your own uid)
-/groups/:gid/players/:uid/head-to-head   Head-to-head (O1)
+/groups/:gid/leaderboard                     Leaderboard (8)      bottom bar
+/groups/:gid/leaderboard/players/:uid        Profile (9) of another player, Leaderboard tab selected
+/groups/:gid/profile                         Profile (9), your own   bottom bar
+/groups/:gid/profile/head-to-head            Head-to-head (O1)
 /groups/:gid/stakes                      Stakes (10)
 /groups/:gid/session/settings            Members and settings (11)
 ```

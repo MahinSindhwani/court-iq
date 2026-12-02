@@ -1,27 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-enum GroupTab { session, ranks, profile }
+enum GroupTab { session, leaderboard, profile }
 
-/// The bottom bar shared by Session, Ranks and Profile in one group.
+/// The bottom bar shared by Session, Leaderboard and Profile in one group.
 class GroupNavBar extends StatelessWidget {
-  const GroupNavBar({
-    super.key,
-    required this.groupId,
-    required this.uid,
-    required this.current,
-  });
+  const GroupNavBar({super.key, required this.groupId, required this.current});
 
   final String groupId;
-  final String uid;
   final GroupTab current;
 
   void _open(BuildContext context, GroupTab tab) {
     if (tab == current) return;
     context.go(switch (tab) {
       GroupTab.session => '/groups/$groupId/session',
-      GroupTab.ranks => '/groups/$groupId/ranks',
-      GroupTab.profile => '/groups/$groupId/players/$uid',
+      GroupTab.leaderboard => '/groups/$groupId/leaderboard',
+      GroupTab.profile => '/groups/$groupId/profile',
     });
   }
 
@@ -39,7 +33,7 @@ class GroupNavBar extends StatelessWidget {
         NavigationDestination(
           icon: Icon(Icons.leaderboard_outlined),
           selectedIcon: Icon(Icons.leaderboard),
-          label: 'Ranks',
+          label: 'Leaderboard',
         ),
         NavigationDestination(
           icon: Icon(Icons.person_outline),

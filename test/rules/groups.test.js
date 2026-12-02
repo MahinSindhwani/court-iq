@@ -244,6 +244,56 @@ describe('groups/{gid}/members/{uid}', () => {
     assertFails(getDocs(collectionGroup(as('alice'), 'members'))));
 });
 
+describe('renaming a member', () => {
+  // Alice saves her new name first, as the app does.
+  async function saveName(name) {
+    await env.withSecurityRulesDisabled((context) =>
+      setDoc(doc(context.firestore(), 'users/alice'), { name }),
+    );
+  }
+
+  test('a member can change their name to their saved name', async () => {
+    await saveName('Alice Lee');
+    await assertSucceeds(
+      updateDoc(doc(as('alice'), 'groups/g1/members/alice'), { name: 'Alice Lee' }),
+    );
+  });
+
+  test('a member cannot use a name other than their saved name', () =>
+    assertFails(
+      updateDoc(doc(as('alice'), 'groups/g1/members/alice'), { name: 'Queen' }),
+    ));
+
+  test("a member cannot rename someone else", () =>
+    assertFails(
+      updateDoc(doc(as('alice'), 'groups/g1/members/dev'), { name: 'Alice' }),
+    ));
+
+  test('a rename cannot change other fields', async () => {
+    await saveName('Alice Lee');
+    await assertFails(
+      updateDoc(doc(as('alice'), 'groups/g1/members/alice'), {
+        name: 'Alice Lee',
+        groupName: 'Fake',
+      }),
+    );
+  });
+
+  test('a name cannot be longer than 30 characters', async () => {
+    await saveName('A'.repeat(31));
+    await assertFails(
+      updateDoc(doc(as('alice'), 'groups/g1/members/alice'), { name: 'A'.repeat(31) }),
+    );
+  });
+
+  test('a name cannot be empty', async () => {
+    await saveName('');
+    await assertFails(
+      updateDoc(doc(as('alice'), 'groups/g1/members/alice'), { name: '' }),
+    );
+  });
+});
+
 // Deletes g1, every member doc and the invite in one batch, as the app does.
 function deleteGroup(db, uids) {
   const batch = writeBatch(db);

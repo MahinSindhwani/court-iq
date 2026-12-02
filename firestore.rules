@@ -250,6 +250,12 @@ service cloud.firestore {
         allow get: if isMember(gid) || isSelf(uid);
         allow list: if isMember(gid);
         allow create: if isSelf(uid) && validNewMember(gid, uid, request.resource.data);
+        // Renaming: the app saves users/{uid} first, so the new name must
+        // already be your saved name.
+        allow update: if isSelf(uid)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+            && validName(request.resource.data.name)
+            && isOwnName(request.resource.data.name);
         allow delete: if canLeave(gid, uid)
             || (isAdmin(gid) && uid != request.auth.uid);
       }

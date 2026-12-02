@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/repositories/firebase_match_repository.dart';
@@ -5,10 +7,13 @@ import '../../../data/repositories/firebase_session_repository.dart';
 import '../../../data/repositories/session_repository.dart';
 import '../../../domain/models/match.dart';
 import '../../../domain/models/match_result.dart';
+import '../../../domain/models/match_type.dart';
+import '../../../domain/models/player_rating.dart';
 import '../../../domain/models/member.dart';
 import '../../../domain/models/session.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../groups/view_models/group_view_model.dart';
+import '../../ranks/view_models/ratings_view_model.dart';
 import '../../record/view_models/record_match_view_model.dart';
 
 /// The group's open session, live, or null when none is open.
@@ -115,8 +120,15 @@ final sessionViewProvider = FutureProvider.autoDispose
       final session = await ref.watch(openSessionProvider(groupId).future);
       final members = await ref.watch(membersProvider(groupId).future);
       final matches = await ref.watch(matchesProvider(groupId).future);
+      final ratings = await ref.watch(ratingsProvider(groupId).future);
       final uid = ref.watch(authStateProvider).value?.uid ?? '';
-      return sessionView(session, members, uid, matches: matches);
+      return sessionView(
+        session,
+        members,
+        uid,
+        matches: matches,
+        ratings: ratings,
+      );
     });
 
 SessionView sessionView(
@@ -124,6 +136,7 @@ SessionView sessionView(
   List<Member> members,
   String uid, {
   List<Match> matches = const [],
+  Ratings ratings = const {},
 }) {
   if (session == null) {
     return const SessionView(
@@ -143,7 +156,16 @@ SessionView sessionView(
   final players = [
     for (final id in session.checkedIn)
       if (names.containsKey(id))
-        _player(id, names[id]!, id == uid, session.onBreak.contains(id)),
+        _player(
+          id,
+          names[id]!,
+          id == uid,
+          session.onBreak.contains(id),
+          rankLine(
+            ratings[MatchType.singles]?[id],
+            ratings[MatchType.doubles]?[id],
+          ),
+        ),
   ];
   final friends = [
     for (final member in members)
@@ -206,21 +228,36 @@ MatchLine _matchLine(Match match, Map<String, String> names) {
 }
 
 // Actions for a friend name them, so it is clear you act for someone else.
-SessionPlayer _player(String id, String name, bool isMe, bool onBreak) =>
-    SessionPlayer(
-      uid: id,
-      name: name,
-      isMe: isMe,
-      onBreak: onBreak,
-      // Every player is new until ratings are calculated from matches.
-      rankLine: 'Unranked · 0 of 5 games',
-      breakAction: isMe
-          ? null
-          : onBreak
-          ? 'Bring $name back from break'
-          : 'Put $name on a break',
-      checkOutAction: isMe ? 'Check out' : 'Check $name out',
-    );
+SessionPlayer _player(
+  String id,
+  String name,
+  bool isMe,
+  bool onBreak,
+  String rankLine,
+) => SessionPlayer(
+  uid: id,
+  name: name,
+  isMe: isMe,
+  onBreak: onBreak,
+  rankLine: rankLine,
+  breakAction: isMe
+      ? null
+      : onBreak
+      ? 'Bring $name back from break'
+      : 'Put $name on a break',
+  checkOutAction: isMe ? 'Check out' : 'Check $name out',
+);
+
+/// The better of a player's two ranks, or "Unranked" until either mode is
+/// ranked. The profile shows the details for each mode.
+String rankLine(PlayerRating? singles, PlayerRating? doubles) {
+  final ratings = [
+    for (final rating in [singles, doubles])
+      if (rating != null && !rating.unranked) rating.rating,
+  ];
+  if (ratings.isEmpty) return 'Unranked';
+  return rankFor(ratings.reduce(max)).label;
+}
 
 /// Start, end, check-in and break commands for one group's session.
 class SessionViewModel extends AsyncNotifier<void> {

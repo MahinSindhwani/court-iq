@@ -53,7 +53,7 @@ Each slice is one GitHub issue and one branch: a flow a user can see, from the s
 | #7 Sessions | Session (4) | `SessionViewModel` | `SessionRepository`: `watchOpenSession`, `watchSessions`, `startSession`, `endSession`, `checkIn`, `checkOut`, `setBreak` | `checkIn` with the fake | two accounts see check-ins live |
 | #8 Team maker | Team maker (5) | `TeamMakerViewModel` | none new | `fairSplits`, `pickSplit`, rotation | teams re-roll and swap |
 | #9 Record a match | Record match (6) | `RecordMatchViewModel` | `MatchRepository`: `watchMatches`, `addMatch` | `isValidSet`, `matchResult` | a valid match saves; 21–20 cannot |
-| #10 Match result | Match result (7) | `MatchResultViewModel` | `deleteMatch` | `canUndo` at 4:59 and 5:01 | undo works within 5 minutes |
+| #10 Match result | Match result (7), Record match (6) to edit | `MatchResultViewModel` | `updateScore`, `deleteMatch` | `canEdit` at 4:59 and 5:01 | editing works within 5 minutes |
 | #11 Ratings | none (feeds 5, 7, 8, 9) | `ratingsProvider` | none new | `computeRatings`, `rankFor` | ratings change after a match |
 | #12 Leaderboard | Leaderboard (8) | `LeaderboardViewModel` | none new | `sortLeaderboard` order | ranks match the ratings |
 | #13 Profile | Profile (9) | `ProfileViewModel` | `AuthRepository.updateName`, `GroupRepository.updateMemberName` | none new | chart matches; rename shows in every group |
@@ -86,7 +86,7 @@ Roles: **signed in** (any signed-in user), **self** (the uid in the path is your
 | `groups/{gid}` | member | no | signed in; `adminId == uid`, valid name and code, server time; its invite and admin member in the same batch, and the code not taken | admin; only `adminId`, and the new admin is a member | admin; the invite and the admin's member doc are deleted in the same batch |
 | `members/{uid}` | member; or self (to check before joining) | member; and your own docs through the collection-group query | self; `code` and `groupName` match the group (`getAfter`), `name` is your saved name (or "Unknown"), server time | self; only `name`, 1–30 | self if not the admin, or the admin when the same batch hands off or deletes the group; the admin for anyone else |
 | `sessions/{sid}` | member | member | member; `startedBy == uid`, `open == true`, `endedAt == null`, server time, `checkedIn == [uid]` | member, while open; only `open`, `endedAt`, `checkedIn`, `onBreak`; one player added at a time and only a member; on a break means checked in; closing stamps the server time | the admin, in the batch that deletes the group |
-| `matches/{mid}` | member | member | member; `recordedBy == uid`, server time, into an open session, a valid match (below); every player a member with their member name in `names`; `stakeId == null` until stakes | no | admin; or the recorder within 5 minutes of `createdAt` |
+| `matches/{mid}` | member | member | member; `recordedBy == uid`, server time, into an open session, a valid match (below); every player a member with their member name in `names`; `stakeId == null` until stakes | the recorder within 5 minutes of `createdAt`: only `target` and `sets`, still a valid score | admin; or the recorder within 5 minutes of `createdAt` |
 | `stakes/{id}` | member | member | member who is a player in it; `acceptedBy == [uid]`, `paid == false` | a player adds only themselves to `acceptedBy`; or a winner of the linked match sets `paid` and `matchId` | no |
 
 My groups uses a collection-group query on `members` where `uid == me`; `firestore.indexes.json` holds its index.
@@ -178,7 +178,8 @@ Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's la
 /groups/:gid/session                     Session (4)          bottom bar
 /groups/:gid/session/teams               Team maker (5)
 /groups/:gid/session/teams/record        Record match (6)
-/groups/:gid/matches/:mid                Match result (7)
+/groups/:gid/session/matches/:mid        Match result (7)
+/groups/:gid/session/matches/:mid/edit   Record match (6), editing the score
 /groups/:gid/ranks                       Leaderboard (8)      bottom bar
 /groups/:gid/players/:uid                Profile (9)          bottom bar (your own uid)
 /groups/:gid/players/:uid/head-to-head   Head-to-head (O1)

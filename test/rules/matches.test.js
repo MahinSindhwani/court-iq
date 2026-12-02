@@ -36,8 +36,8 @@ const players = [
   ['sam', 'Sam'],
 ];
 
-// Alice (admin), Dev, Priya and Sam are in g1 with session s1 open and an
-// ended session s0. Alice saved m1; Dev saved m3 just now and m4 6 minutes
+// Alice (admin), Dev, Priya and Sam are in g1 and checked in to the open
+// session s1; s0 has ended. Alice saved m1; Dev saved m3 just now and m4 6 minutes
 // ago. Bob is in no group.
 beforeEach(async () => {
   await env.clearFirestore();
@@ -60,7 +60,12 @@ beforeEach(async () => {
       });
     }
     await setDoc(doc(db, 'invites/ABCDEF'), { groupId: 'g1', groupName: 'Smashers' });
-    const session = { startedBy: 'alice', startedAt: now, checkedIn: ['alice'], onBreak: [] };
+    const session = {
+      startedBy: 'alice',
+      startedAt: now,
+      checkedIn: players.map(([uid]) => uid),
+      onBreak: [],
+    };
     await setDoc(doc(db, 'groups/g1/sessions/s1'), { ...session, endedAt: null, open: true });
     await setDoc(doc(db, 'groups/g1/sessions/s0'), { ...session, endedAt: now, open: false });
     await setDoc(doc(db, 'groups/g1/matches/m1'), {
@@ -112,6 +117,15 @@ const doubles = (overrides = {}) =>
 const withSets = (...sets) => singles({ sets: sets.map(([a, b]) => ({ a, b })) });
 
 describe('groups/{gid}/matches/{mid}', () => {
+  test('a match cannot include a player who is not checked in', async () => {
+    await env.withSecurityRulesDisabled((context) =>
+      updateDoc(doc(context.firestore(), 'groups/g1/sessions/s1'), {
+        checkedIn: ['alice'],
+      }),
+    );
+    await assertFails(setDoc(newMatch('alice'), singles()));
+  });
+
   test('a player can record singles', () =>
     assertSucceeds(setDoc(newMatch('alice'), singles())));
 

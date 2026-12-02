@@ -89,7 +89,10 @@ class FirestoreService {
     set.forEach((path, data) {
       batch.set(_db.doc(path), _withServerTime(data, serverTime));
     });
-    update.forEach((path, data) => batch.update(_db.doc(path), data));
+    update.forEach(
+      (path, data) =>
+          batch.update(_db.doc(path), _withServerTime(data, serverTime)),
+    );
     for (final path in delete) {
       batch.delete(_db.doc(path));
     }

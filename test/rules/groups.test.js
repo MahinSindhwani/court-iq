@@ -140,6 +140,12 @@ describe('groups/{gid}', () => {
   test('a group cannot have extra fields', () =>
     assertFails(createGroup(as('bob'), 'bob', { group: { premium: true } })));
 
+  test('a new group cannot start with an open session', () =>
+    assertFails(createGroup(as('bob'), 'bob', { group: { openSessionId: 's1' } })));
+
+  test('a group can be created with no open session', () =>
+    assertSucceeds(createGroup(as('bob'), 'bob', { group: { openSessionId: null } })));
+
   test('the admin cannot rename the group', () =>
     assertFails(updateDoc(doc(as('alice'), 'groups/g1'), { name: 'X' })));
 });

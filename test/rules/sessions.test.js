@@ -31,8 +31,8 @@ before(async () => {
 
 after(() => env.cleanup());
 
-// Alice (admin) and Dev are in g1, with session s1 open and Alice checked
-// in. Bob is in no group.
+// Alice (admin) and Dev are in g1, with session s1 open (the group points
+// at it) and Alice checked in. Bob is in no group.
 beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (context) => {
@@ -43,6 +43,7 @@ beforeEach(async () => {
       adminId: 'alice',
       inviteCode: 'ABCDEF',
       createdAt: now,
+      openSessionId: 's1',
     });
     for (const [uid, name] of [['alice', 'Alice'], ['dev', 'Dev']]) {
       await setDoc(doc(db, `groups/g1/members/${uid}`), {
@@ -78,41 +79,78 @@ const newSession = (uid, overrides = {}) => ({
   ...overrides,
 });
 
+// Ends s1 without the rules, so a new session can be started.
+const endS1 = () =>
+  env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await updateDoc(doc(db, 'groups/g1/sessions/s1'), {
+      open: false,
+      endedAt: Timestamp.now(),
+    });
+    await updateDoc(doc(db, 'groups/g1'), { openSessionId: null });
+  });
+
+// The batch the app sends to start s2: the session and the group's pointer.
+function start(uid, overrides = {}, { withPointer = true } = {}) {
+  const db = as(uid);
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'groups/g1/sessions/s2'), newSession(uid, overrides));
+  if (withPointer) batch.update(doc(db, 'groups/g1'), { openSessionId: 's2' });
+  return batch.commit();
+}
+
+// The batch the app sends to end s1: the session and the group's pointer.
+function end(uid, { endedAt = serverTimestamp(), withPointer = true } = {}) {
+  const db = as(uid);
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'groups/g1/sessions/s1'), { open: false, endedAt });
+  if (withPointer) batch.update(doc(db, 'groups/g1'), { openSessionId: null });
+  return batch.commit();
+}
+
 describe('groups/{gid}/sessions/{sid}', () => {
-  test('a member can start a session', () =>
-    assertSucceeds(setDoc(doc(as('dev'), 'groups/g1/sessions/s2'), newSession('dev'))));
+  test('a member can start a session when none is open', async () => {
+    await endS1();
+    await assertSucceeds(start('dev'));
+  });
 
-  test('a non-member cannot start a session', () =>
-    assertFails(setDoc(doc(as('bob'), 'groups/g1/sessions/s2'), newSession('bob'))));
+  test('a session cannot be started while another is open', () =>
+    assertFails(start('dev')));
 
-  test('a session cannot be started for someone else', () =>
-    assertFails(
-      setDoc(
-        doc(as('dev'), 'groups/g1/sessions/s2'),
-        newSession('dev', { startedBy: 'alice' }),
-      ),
-    ));
+  test("a session cannot be started without pointing the group at it", async () => {
+    await endS1();
+    await assertFails(start('dev', {}, { withPointer: false }));
+  });
 
-  test('a session cannot set its own start time', () =>
-    assertFails(
-      setDoc(
-        doc(as('dev'), 'groups/g1/sessions/s2'),
-        newSession('dev', { startedAt: Timestamp.now() }),
-      ),
-    ));
+  test('the group cannot point at an old session', async () => {
+    await endS1();
+    await assertFails(updateDoc(doc(as('dev'), 'groups/g1'), { openSessionId: 's1' }));
+  });
 
-  test('a new session checks in only the starter', () =>
-    assertFails(
-      setDoc(
-        doc(as('dev'), 'groups/g1/sessions/s2'),
-        newSession('dev', { checkedIn: ['dev', 'alice'] }),
-      ),
-    ));
+  test('a non-member cannot start a session', async () => {
+    await endS1();
+    await assertFails(start('bob'));
+  });
 
-  test('a new session must be open', () =>
-    assertFails(
-      setDoc(doc(as('dev'), 'groups/g1/sessions/s2'), newSession('dev', { open: false })),
-    ));
+  test('a session cannot be started for someone else', async () => {
+    await endS1();
+    await assertFails(start('dev', { startedBy: 'alice' }));
+  });
+
+  test('a session cannot set its own start time', async () => {
+    await endS1();
+    await assertFails(start('dev', { startedAt: Timestamp.now() }));
+  });
+
+  test('a new session checks in only the starter', async () => {
+    await endS1();
+    await assertFails(start('dev', { checkedIn: ['dev', 'alice'] }));
+  });
+
+  test('a new session must be open', async () => {
+    await endS1();
+    await assertFails(start('dev', { open: false }));
+  });
 
   test('a member can read and list sessions', async () => {
     await assertSucceeds(getDoc(s1('dev')));
@@ -153,11 +191,32 @@ describe('groups/{gid}/sessions/{sid}', () => {
       }),
     ));
 
-  test('a member can end the session', () =>
-    assertSucceeds(updateDoc(s1('dev'), { open: false, endedAt: serverTimestamp() })));
+  test('a member can end the session', () => assertSucceeds(end('dev')));
+
+  test("ending must clear the group's open session", () =>
+    assertFails(end('dev', { withPointer: false })));
+
+  test("the group's open session cannot be cleared while it is still open", () =>
+    assertFails(updateDoc(doc(as('dev'), 'groups/g1'), { openSessionId: null })));
+
+  test('nothing but starting a session can set the open session', async () => {
+    await endS1();
+    await assertFails(updateDoc(doc(as('dev'), 'groups/g1'), { openSessionId: null }));
+  });
+
+  // A session opened before the group had a pointer, while the group points
+  // at a newer one.
+  test('an older open session can still be ended on its own', async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, 'groups/g1/sessions/s2'), newSession('dev', { startedAt: Timestamp.now() }));
+      await updateDoc(doc(db, 'groups/g1'), { openSessionId: 's2' });
+    });
+    await assertSucceeds(end('dev', { withPointer: false }));
+  });
 
   test('ending cannot set its own time', () =>
-    assertFails(updateDoc(s1('dev'), { open: false, endedAt: Timestamp.now() })));
+    assertFails(end('dev', { endedAt: Timestamp.now() })));
 
   test('nobody can change who started the session', () =>
     assertFails(updateDoc(s1('dev'), { startedBy: 'dev' })));

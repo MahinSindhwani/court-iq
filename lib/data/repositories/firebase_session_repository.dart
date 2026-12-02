@@ -33,30 +33,49 @@ class FirebaseSessionRepository implements SessionRepository {
             throw const SessionException("Couldn't load the sessions."),
       );
 
+  // The group points at its open session, so the rules can refuse a second
+  // one; the session and the pointer are written together.
   @override
-  Future<void> startSession(String groupId, String uid) => _guard(
-    () => _service.setDocument(
-      '${_sessions(groupId)}/${_service.newId(_sessions(groupId))}',
-      {
-        'startedBy': uid,
-        'startedAt': null,
-        'endedAt': null,
-        'open': true,
-        'checkedIn': [uid],
-        'onBreak': <String>[],
-      },
-      serverTime: ['startedAt'],
-    ),
-  );
+  Future<void> startSession(String groupId, String uid) async {
+    final sessionId = _service.newId(_sessions(groupId));
+    try {
+      await _service.writeBatch(
+        set: {
+          '${_sessions(groupId)}/$sessionId': {
+            'startedBy': uid,
+            'startedAt': null,
+            'endedAt': null,
+            'open': true,
+            'checkedIn': [uid],
+            'onBreak': <String>[],
+          },
+        },
+        update: {
+          'groups/$groupId': {'openSessionId': sessionId},
+        },
+        serverTime: ['startedAt'],
+      );
+    } catch (_) {
+      throw const SessionException(
+        "Couldn't start the session. Please try again.",
+      );
+    }
+  }
 
+  // Clears the group's pointer only when it points at this session; a
+  // session opened before the pointer existed ends on its own.
   @override
-  Future<void> endSession(String groupId, String sessionId) => _guard(
-    () => _service.updateDocument(
-      '${_sessions(groupId)}/$sessionId',
-      {'open': false, 'endedAt': null},
+  Future<void> endSession(String groupId, String sessionId) => _guard(() async {
+    final group = await _service.getDocument('groups/$groupId');
+    await _service.writeBatch(
+      update: {
+        '${_sessions(groupId)}/$sessionId': {'open': false, 'endedAt': null},
+        if (group?['openSessionId'] == sessionId)
+          'groups/$groupId': {'openSessionId': null},
+      },
       serverTime: ['endedAt'],
-    ),
-  );
+    );
+  });
 
   @override
   Future<void> checkIn(String groupId, String sessionId, String uid) => _guard(

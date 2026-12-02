@@ -237,10 +237,24 @@ class RecordMatchViewModel extends Notifier<RecordMatch?> {
     if (match == null || !match.canSave) return false;
     if (key.matchId != null) return _saveScore(match, key.matchId!);
     // The Record match screen keeps the session and the user loaded.
-    final sessionId = ref.read(openSessionProvider(groupId)).value?.id;
+    final session = ref.read(openSessionProvider(groupId)).value;
+    final sessionId = session?.id;
     final uid = ref.read(authStateProvider).value?.uid;
     if (sessionId == null || uid == null) {
       state = match.copyWith(error: () => 'The session has ended.');
+      return false;
+    }
+    // The rules only accept players who are checked in to the session.
+    final away = [
+      for (final player in [...match.teamA, ...match.teamB])
+        if (!session!.checkedIn.contains(player)) player,
+    ];
+    if (away.isNotEmpty) {
+      state = match.copyWith(
+        error: () =>
+            '${teamName(away, shortNames(match.names))} checked out. '
+            'Check them in again to save.',
+      );
       return false;
     }
     state = match.copyWith(saving: true, error: () => null);

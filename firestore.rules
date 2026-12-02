@@ -3,7 +3,8 @@ rules_version = '2';
 // Data model (docs/PLAN.md):
 //   users/{uid}                 name
 //   invites/{code}              groupId, groupName
-//   groups/{gid}                name, adminId, inviteCode, createdAt
+//   groups/{gid}                name, adminId, inviteCode, createdAt,
+//                               openSessionId
 //   groups/{gid}/members/{uid}  uid, name, groupName, joinedAt, code
 //   groups/{gid}/sessions/{sid} startedBy, startedAt, endedAt, open,
 //                               checkedIn, onBreak
@@ -65,6 +66,11 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
 
+    // An id, not a path that could point somewhere else.
+    function validId(id) {
+      return id is string && id.matches('^[A-Za-z0-9]{1,40}$');
+    }
+
     function validTarget(target) {
       return target in [7, 11, 15, 21];
     }
@@ -76,8 +82,10 @@ service cloud.firestore {
     // Creating a group writes the group, its admin's member doc and its invite
     // in one batch. getAfter and existsAfter see the batch as if it were done.
     function validNewGroup(gid, data) {
-      return data.keys().hasOnly(['name', 'adminId', 'inviteCode', 'createdAt'])
+      return data.keys().hasOnly(
+              ['name', 'adminId', 'inviteCode', 'createdAt', 'openSessionId'])
           && validName(data.name)
+          && openSessionOf(data) == null
           && data.adminId == request.auth.uid
           && validCode(data.inviteCode)
           && data.createdAt == request.time
@@ -95,6 +103,27 @@ service cloud.firestore {
           && group.adminId == request.auth.uid
           && group.inviteCode == code
           && group.name == data.groupName;
+    }
+
+    // The group's one open session, or null. Groups made before this field
+    // existed have none.
+    function openSessionOf(group) {
+      return group.get('openSessionId', null);
+    }
+
+    // The pointer moves only together with its session: from none to a
+    // session started in the same batch, or back to none when the session it
+    // points at ends in the same batch. Nothing else can change it.
+    function validPointerMove(gid) {
+      let before = openSessionOf(resource.data);
+      let after = openSessionOf(request.resource.data);
+      return changesOnly(['openSessionId'])
+          && (before == null
+              ? validId(after)
+                  && !exists(sessionPath(gid, after))
+                  && getAfter(sessionPath(gid, after)).data.open == true
+              : after == null
+                  && getAfter(sessionPath(gid, before)).data.open == false);
     }
 
     // Only adminId changes, and the new admin is a member after the write.
@@ -136,8 +165,10 @@ service cloud.firestore {
       return changesOnly(['name']) && validName(data.name) && isOwnName(data.name);
     }
 
-    // Starting a session checks in only the starter.
-    function validNewSession(data) {
+    // Starting a session checks in only the starter. Only one session is
+    // open at a time: the group must have none open, and the same batch
+    // points the group at this one.
+    function validNewSession(gid, sid, data) {
       return data.keys().hasOnly(
               ['startedBy', 'startedAt', 'endedAt', 'open', 'checkedIn', 'onBreak'])
           && data.startedBy == request.auth.uid
@@ -145,12 +176,16 @@ service cloud.firestore {
           && data.endedAt == null
           && data.open == true
           && data.checkedIn == [request.auth.uid]
-          && data.onBreak == [];
+          && data.onBreak == []
+          && openSessionOf(get(groupPath(gid)).data) == null
+          && openSessionOf(getAfter(groupPath(gid)).data) == sid;
     }
 
     // An open session changes one player at a time, and only members can be
-    // added. Closing it stamps the server time; a closed session never changes.
-    function validSessionUpdate(gid) {
+    // added. Closing it stamps the server time, and the group must not point
+    // at it afterwards (the same batch clears the pointer); a closed session
+    // never changes.
+    function validSessionUpdate(gid, sid) {
       let before = resource.data;
       let after = request.resource.data;
       let added = after.checkedIn.removeAll(before.checkedIn);
@@ -165,7 +200,8 @@ service cloud.firestore {
           && added.size() <= 1
           && (added.size() == 0 || exists(memberPath(gid, added[0])))
           && ((after.open == true && after.endedAt == null)
-              || (after.open == false && after.endedAt == request.time));
+              || (after.open == false && after.endedAt == request.time
+                  && openSessionOf(getAfter(groupPath(gid)).data) != sid));
     }
 
     // The winner reaches the target and leads by 2. From target - 1 all the
@@ -211,19 +247,22 @@ service cloud.firestore {
           && (size == 1 || validPlayer(gid, data.names, players[3]));
     }
 
-    // Any member records a match into the group's open session.
+    // Any member records a match into the group's open session, between
+    // players checked in to it.
     function validNewMatch(gid, data) {
       return data.keys().hasOnly(['sessionId', 'type', 'teamA', 'teamB',
               'names', 'target', 'sets', 'recordedBy', 'createdAt', 'stakeId'])
           && data.recordedBy == request.auth.uid
           && data.createdAt == request.time
           && data.stakeId == null
-          // An id, not a path that could point somewhere else.
-          && data.sessionId is string && data.sessionId.matches('^[A-Za-z0-9]{1,40}$')
+          && validId(data.sessionId)
           && get(sessionPath(gid, data.sessionId)).data.open == true
           && validTarget(data.target)
           && validSets(data.sets, data.target)
-          && validPlayers(gid, data);
+          && validPlayers(gid, data)
+          // Everyone in the match is checked in to the session.
+          && get(sessionPath(gid, data.sessionId)).data.checkedIn
+              .hasAll(data.teamA.concat(data.teamB));
     }
 
     // The member who recorded the match, within 5 minutes of the server's
@@ -259,7 +298,8 @@ service cloud.firestore {
     match /groups/{gid} {
       allow get: if isMember(gid);
       allow create: if signedIn() && validNewGroup(gid, request.resource.data);
-      allow update: if isAdmin(gid) && validHandOff(gid);
+      allow update: if (isAdmin(gid) && validHandOff(gid))
+          || (isMember(gid) && validPointerMove(gid));
       // Deleting a group also deletes its invite and the admin's member doc
       // in the same batch.
       allow delete: if isAdmin(gid)
@@ -279,8 +319,9 @@ service cloud.firestore {
 
       match /sessions/{sid} {
         allow read: if isMember(gid);
-        allow create: if isMember(gid) && validNewSession(request.resource.data);
-        allow update: if isMember(gid) && validSessionUpdate(gid);
+        allow create: if isMember(gid)
+            && validNewSession(gid, sid, request.resource.data);
+        allow update: if isMember(gid) && validSessionUpdate(gid, sid);
         // Only in the batch that deletes the whole group.
         allow delete: if isAdmin(gid) && !existsAfter(groupPath(gid));
       }

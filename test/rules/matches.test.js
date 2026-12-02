@@ -37,7 +37,8 @@ const players = [
 ];
 
 // Alice (admin), Dev, Priya and Sam are in g1 with session s1 open and an
-// ended session s0. Match m1 is saved. Bob is in no group.
+// ended session s0. Alice saved m1; Dev saved m3 just now and m4 6 minutes
+// ago. Bob is in no group.
 beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (context) => {
@@ -66,6 +67,16 @@ beforeEach(async () => {
       ...singles(),
       recordedBy: 'alice',
       createdAt: now,
+    });
+    await setDoc(doc(db, 'groups/g1/matches/m3'), {
+      ...singles(),
+      recordedBy: 'dev',
+      createdAt: now,
+    });
+    await setDoc(doc(db, 'groups/g1/matches/m4'), {
+      ...singles(),
+      recordedBy: 'dev',
+      createdAt: Timestamp.fromMillis(now.toMillis() - 6 * 60 * 1000),
     });
   });
 });
@@ -204,16 +215,61 @@ describe('groups/{gid}/matches/{mid}', () => {
     await assertFails(getDocs(collection(as('bob'), 'groups/g1/matches')));
   });
 
-  test('a saved match cannot be changed', () =>
-    assertFails(updateDoc(doc(as('alice'), 'groups/g1/matches/m1'), { sets: [{ a: 21, b: 0 }] })));
+  const fixScore = (uid, mid, score = { target: 11, sets: [{ a: 11, b: 9 }] }) =>
+    updateDoc(doc(as(uid), `groups/g1/matches/${mid}`), score);
 
-  test('a match cannot be deleted on its own yet', () =>
-    assertFails(deleteDoc(doc(as('alice'), 'groups/g1/matches/m1'))));
+  test('the recorder can fix the score within 5 minutes', () =>
+    assertSucceeds(fixScore('dev', 'm3')));
+
+  test('the recorder cannot edit after 5 minutes', () =>
+    assertFails(fixScore('dev', 'm4')));
+
+  test('nobody else can edit, not even the admin', async () => {
+    await assertFails(fixScore('priya', 'm3'));
+    await assertFails(fixScore('alice', 'm3'));
+    await assertFails(fixScore('bob', 'm3'));
+  });
+
+  test('an edit changes only the score', async () => {
+    await assertFails(fixScore('dev', 'm3', { teamB: ['priya'] }));
+    await assertFails(fixScore('dev', 'm3', { recordedBy: 'priya' }));
+    await assertFails(fixScore('dev', 'm3', { createdAt: Timestamp.now() }));
+    await assertFails(fixScore('dev', 'm3', { stakeId: 'st1' }));
+  });
+
+  test('an edited score must be valid', async () => {
+    await assertFails(fixScore('dev', 'm3', { sets: [{ a: 21, b: 20 }] }));
+    await assertFails(fixScore('dev', 'm3', { target: 10, sets: [{ a: 10, b: 5 }] }));
+    await assertFails(fixScore('dev', 'm3', { sets: [] }));
+  });
+
+  test('the recorder can delete within 5 minutes', () =>
+    assertSucceeds(deleteDoc(doc(as('dev'), 'groups/g1/matches/m3'))));
+
+  test('the recorder cannot delete after 5 minutes', () =>
+    assertFails(deleteDoc(doc(as('dev'), 'groups/g1/matches/m4'))));
+
+  test('another member cannot delete a match', () =>
+    assertFails(deleteDoc(doc(as('priya'), 'groups/g1/matches/m3'))));
+
+  test('the admin can delete a match at any time', () =>
+    assertSucceeds(deleteDoc(doc(as('alice'), 'groups/g1/matches/m4'))));
+
+  test('a non-member cannot delete a match', () =>
+    assertFails(deleteDoc(doc(as('bob'), 'groups/g1/matches/m3'))));
+
+  test('a recorder who left the group cannot edit or delete', async () => {
+    await env.withSecurityRulesDisabled((context) =>
+      deleteDoc(doc(context.firestore(), 'groups/g1/members/dev')),
+    );
+    await assertFails(fixScore('dev', 'm3'));
+    await assertFails(deleteDoc(doc(as('dev'), 'groups/g1/matches/m3')));
+  });
 
   test('the admin can delete the group with its matches', () => {
     const db = as('alice');
     const batch = writeBatch(db);
-    batch.delete(doc(db, 'groups/g1/matches/m1'));
+    for (const mid of ['m1', 'm3', 'm4']) batch.delete(doc(db, `groups/g1/matches/${mid}`));
     batch.delete(doc(db, 'groups/g1/sessions/s0'));
     batch.delete(doc(db, 'groups/g1/sessions/s1'));
     for (const [uid] of players) batch.delete(doc(db, `groups/g1/members/${uid}`));

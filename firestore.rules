@@ -186,6 +186,22 @@ service cloud.firestore {
           && validPlayers(gid, data);
     }
 
+    // The member who recorded the match, within 5 minutes of the server's
+    // save time.
+    function isFreshRecorder(gid) {
+      return isMember(gid)
+          && resource.data.recordedBy == request.auth.uid
+          && request.time < resource.data.createdAt + duration.value(5, 'm');
+    }
+
+    // An edit changes only the score, and the new score is still valid.
+    function validScoreEdit() {
+      let after = request.resource.data;
+      return after.diff(resource.data).affectedKeys().hasOnly(['target', 'sets'])
+          && after.target in [7, 11, 15, 21]
+          && validSets(after.sets, after.target);
+    }
+
     // A member's name is their saved name, or "Unknown" when none was saved.
     function isOwnName(name) {
       let user = /databases/$(database)/documents/users/$(request.auth.uid);
@@ -246,12 +262,13 @@ service cloud.firestore {
         allow delete: if isAdmin(gid) && !existsAfter(groupPath(gid));
       }
 
-      // A saved match never changes.
+      // The recorder can fix the score or delete the match for 5 minutes;
+      // the admin can delete any match, also when deleting the whole group.
       match /matches/{mid} {
         allow read: if isMember(gid);
         allow create: if isMember(gid) && validNewMatch(gid, request.resource.data);
-        // Only in the batch that deletes the whole group, for now.
-        allow delete: if isAdmin(gid) && !existsAfter(groupPath(gid));
+        allow update: if isFreshRecorder(gid) && validScoreEdit();
+        allow delete: if isAdmin(gid) || isFreshRecorder(gid);
       }
     }
 

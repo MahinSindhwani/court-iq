@@ -247,7 +247,8 @@ service cloud.firestore {
           && (size == 1 || validPlayer(gid, data.names, players[3]));
     }
 
-    // Any member records a match into the group's open session.
+    // Any member records a match into the group's open session, between
+    // players checked in to it.
     function validNewMatch(gid, data) {
       return data.keys().hasOnly(['sessionId', 'type', 'teamA', 'teamB',
               'names', 'target', 'sets', 'recordedBy', 'createdAt', 'stakeId'])
@@ -258,7 +259,10 @@ service cloud.firestore {
           && get(sessionPath(gid, data.sessionId)).data.open == true
           && validTarget(data.target)
           && validSets(data.sets, data.target)
-          && validPlayers(gid, data);
+          && validPlayers(gid, data)
+          // Everyone in the match is checked in to the session.
+          && get(sessionPath(gid, data.sessionId)).data.checkedIn
+              .hasAll(data.teamA.concat(data.teamB));
     }
 
     // The member who recorded the match, within 5 minutes of the server's

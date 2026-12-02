@@ -37,6 +37,7 @@ class FirebaseGroupRepository implements GroupRepository {
           'adminId': uid,
           'inviteCode': code,
           'createdAt': null,
+          'openSessionId': null,
         },
         'groups/$groupId/members/$uid': _memberData(uid, userName, name, code),
         'invites/$code': {'groupId': groupId, 'groupName': name},

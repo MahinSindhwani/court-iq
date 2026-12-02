@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/repositories/firebase_match_repository.dart';
+import '../../../data/repositories/match_repository.dart';
 import '../../../domain/models/match.dart';
 import '../../../domain/models/match_result.dart';
 import '../../../domain/models/match_type.dart';
@@ -72,10 +73,13 @@ class RecordMatch {
   final bool saving;
   final String? error;
 
-  String team(List<String> uids) =>
-      uids.map((uid) => names[uid] ?? 'Unknown').join(' + ');
-  String get nameA => team(teamA);
-  String get nameB => team(teamB);
+  Map<String, String> get _short => shortNames(names);
+
+  /// Each team's players by first name, one per line in the header.
+  List<String> get playersA => [for (final uid in teamA) _short[uid]!];
+  List<String> get playersB => [for (final uid in teamB) _short[uid]!];
+  String get nameA => teamName(teamA, _short);
+  String get nameB => teamName(teamB, _short);
 
   /// "Doubles · Priya + Dev vs Mahin + Arjun"
   String get title =>
@@ -132,15 +136,22 @@ class RecordMatch {
   );
 }
 
-/// The match being recorded from the team maker's teams. Null when there are
-/// no teams to record.
-class RecordMatchViewModel extends Notifier<RecordMatch?> {
-  RecordMatchViewModel(this.groupId);
+/// A new match when [matchId] is null, otherwise the saved match whose score
+/// is being edited.
+typedef RecordKey = ({String groupId, String? matchId});
 
-  final String groupId;
+/// The match being recorded from the team maker's teams, or a saved match
+/// being edited. Null when there are no teams, or the match is gone.
+class RecordMatchViewModel extends Notifier<RecordMatch?> {
+  RecordMatchViewModel(this.key);
+
+  final RecordKey key;
+
+  String get groupId => key.groupId;
 
   @override
   RecordMatch? build() {
+    if (key.matchId != null) return _saved(key.matchId!);
     // Read once: teams changing on the team maker must not reset the score.
     final teams = ref.read(teamMakerViewModelProvider(groupId));
     if (teams == null || !teams.enough) return null;
@@ -154,6 +165,26 @@ class RecordMatchViewModel extends Notifier<RecordMatch?> {
       },
       target: 21,
       sets: const [SetScore(0, 0)],
+    );
+  }
+
+  RecordMatch? _saved(String matchId) {
+    // Rebuilt only when the matches first load, so a live change to the
+    // match does not wipe the edit.
+    ref.watch(matchesProvider(groupId).select((matches) => matches.hasValue));
+    final match = ref
+        .read(matchesProvider(groupId))
+        .value
+        ?.where((match) => match.id == matchId)
+        .firstOrNull;
+    if (match == null) return null;
+    return RecordMatch(
+      type: match.type,
+      teamA: match.teamA,
+      teamB: match.teamB,
+      names: match.names,
+      target: match.target,
+      sets: match.sets,
     );
   }
 
@@ -200,10 +231,11 @@ class RecordMatchViewModel extends Notifier<RecordMatch?> {
         : match,
   );
 
-  /// Saves the match. Returns true when it was saved.
+  /// Saves the match, or the edited score. Returns true when it was saved.
   Future<bool> save() async {
     final match = state;
     if (match == null || !match.canSave) return false;
+    if (key.matchId != null) return _saveScore(match, key.matchId!);
     // The Record match screen keeps the session and the user loaded.
     final sessionId = ref.read(openSessionProvider(groupId)).value?.id;
     final uid = ref.read(authStateProvider).value?.uid;
@@ -237,9 +269,33 @@ class RecordMatchViewModel extends Notifier<RecordMatch?> {
       return false;
     }
   }
+
+  Future<bool> _saveScore(RecordMatch match, String matchId) async {
+    state = match.copyWith(saving: true, error: () => null);
+    try {
+      await ref
+          .read(matchRepositoryProvider)
+          .updateScore(
+            groupId,
+            matchId,
+            target: match.target,
+            sets: match.sets,
+          );
+      return true;
+    } on MatchException {
+      // The server refuses edits after 5 minutes, which the phone's clock
+      // can get slightly wrong.
+      if (ref.mounted) {
+        state = match.copyWith(
+          error: () => "Couldn't save the changes. The 5 minutes may be up.",
+        );
+      }
+      return false;
+    }
+  }
 }
 
 final recordMatchViewModelProvider = NotifierProvider.autoDispose
-    .family<RecordMatchViewModel, RecordMatch?, String>(
+    .family<RecordMatchViewModel, RecordMatch?, RecordKey>(
       RecordMatchViewModel.new,
     );

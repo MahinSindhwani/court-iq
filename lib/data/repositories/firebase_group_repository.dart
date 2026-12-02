@@ -130,6 +130,14 @@ class FirebaseGroupRepository implements GroupRepository {
     );
   });
 
+  @override
+  Future<void> updateMemberName(String groupId, String uid, String name) =>
+      _guard(
+        () => _service.updateDocument('groups/$groupId/members/$uid', {
+          'name': name,
+        }),
+      );
+
   Map<String, dynamic> _memberData(
     String uid,
     String name,

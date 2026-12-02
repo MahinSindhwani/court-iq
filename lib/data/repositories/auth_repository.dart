@@ -25,6 +25,10 @@ abstract class AuthRepository {
 
   /// The user's saved name, or "Unknown" when it is missing.
   Future<String> fetchName(String uid);
+
+  /// Saves a new name to `users/{uid}`. Each group's copy is changed
+  /// separately, through the group repository.
+  Future<void> updateName(String uid, String name);
 }
 
 class FakeAuthRepository implements AuthRepository {
@@ -58,4 +62,7 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<String> fetchName(String uid) async => names[uid] ?? 'Unknown';
+
+  @override
+  Future<void> updateName(String uid, String name) async => names[uid] = name;
 }

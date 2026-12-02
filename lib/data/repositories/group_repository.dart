@@ -49,6 +49,9 @@ abstract class GroupRepository {
 
   /// Deletes the group, its invite and every member for good.
   Future<void> deleteGroup(String groupId);
+
+  /// Changes only your name in one group.
+  Future<void> updateMemberName(String groupId, String uid, String name);
 }
 
 class FakeGroupRepository implements GroupRepository {
@@ -138,6 +141,16 @@ class FakeGroupRepository implements GroupRepository {
   Future<void> deleteGroup(String groupId) async {
     groups.remove(groupId);
     members.remove(groupId);
+  }
+
+  @override
+  Future<void> updateMemberName(String groupId, String uid, String name) async {
+    members[groupId] = [
+      for (final member in members[groupId] ?? const <Member>[])
+        member.uid == uid
+            ? _member(groupId, member.groupName, uid, name)
+            : member,
+    ];
   }
 
   Member _member(String groupId, String groupName, String uid, String name) =>

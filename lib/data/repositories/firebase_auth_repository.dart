@@ -41,6 +41,15 @@ class FirebaseAuthRepository implements AuthRepository {
     return name is String ? name : 'Unknown';
   }
 
+  @override
+  Future<void> updateName(String uid, String name) async {
+    try {
+      await _firestore.setDocument('users/$uid', {'name': name});
+    } catch (_) {
+      throw const AuthException("Couldn't save your name. Please try again.");
+    }
+  }
+
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {
       return await call();

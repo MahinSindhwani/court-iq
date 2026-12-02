@@ -8,6 +8,7 @@ import '../../core/error_message.dart';
 import '../../core/group_nav_bar.dart';
 import '../../core/group_title.dart';
 import '../../core/loading.dart';
+import '../../core/match_scoreboard.dart';
 import '../../core/player_avatar.dart';
 import '../../core/theme.dart';
 import '../../groups/view_models/group_view_model.dart';
@@ -199,7 +200,7 @@ class _OpenSession extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _CardHeader(title: 'Matches tonight'),
+              const _CardHeader(title: 'Matches today'),
               if (view.matchLines.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -369,30 +370,13 @@ class _MatchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return ListTile(
-      isThreeLine: true,
-      title: Text(
-        line.teams,
-        style: text.bodyLarge,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            line.result,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: text.bodySmall?.copyWith(
-              color: line.draw ? null : AppColors.green,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          Text(line.sets, style: text.bodySmall),
-        ],
-      ),
+    return MatchScoreboard(
+      top: line.top,
+      bottom: line.bottom,
+      topScores: line.topScores,
+      bottomScores: line.bottomScores,
+      topWon: line.topWon,
+      bottomWon: line.bottomWon,
       onTap: () => context.go('/groups/$groupId/session/matches/${line.id}'),
     );
   }

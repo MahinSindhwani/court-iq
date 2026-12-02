@@ -15,14 +15,18 @@ class MatchResultScreen extends ConsumerWidget {
     super.key,
     required this.groupId,
     required this.matchId,
+    required this.from,
   });
 
   final String groupId;
   final String matchId;
 
+  /// The screen it was opened from, where Done and Back return.
+  final String from;
+
   MatchKey get _key => (groupId: groupId, matchId: matchId);
 
-  void _done(BuildContext context) => context.go('/groups/$groupId/session');
+  void _done(BuildContext context) => context.go(from);
 
   Future<void> _delete(
     BuildContext context,
@@ -80,9 +84,7 @@ class MatchResultScreen extends ConsumerWidget {
                 OutlinedButton.icon(
                   onPressed: busy
                       ? null
-                      : () => context.go(
-                          '/groups/$groupId/session/matches/$matchId/edit',
-                        ),
+                      : () => context.go('$from/matches/$matchId/edit'),
                   icon: const Icon(Icons.edit_outlined),
                   label: Text(actions.editLabel!),
                 ),

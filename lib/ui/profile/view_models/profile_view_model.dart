@@ -1,0 +1,257 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../data/repositories/firebase_auth_repository.dart';
+import '../../../data/repositories/firebase_group_repository.dart';
+import '../../../domain/models/match.dart';
+import '../../../domain/models/match_type.dart';
+import '../../../domain/models/member.dart';
+import '../../../domain/models/player_rating.dart';
+import '../../../domain/models/rank.dart';
+import '../../auth/view_models/auth_state_view_model.dart';
+import '../../groups/view_models/group_view_model.dart';
+import '../../ranks/view_models/ratings_view_model.dart';
+import '../../session/view_models/session_view_model.dart';
+
+/// One point on the rating chart. Point 0 is the starting rating.
+class ChartPoint {
+  const ChartPoint({
+    required this.match,
+    required this.rating,
+    required this.label,
+  });
+
+  final int match;
+  final double rating;
+
+  /// "vs Arjun S. · +12", shown when the point is touched.
+  final String label;
+}
+
+/// A dashed line on the chart where a rank starts.
+class RankLine {
+  const RankLine({required this.rating, required this.label});
+
+  final double rating;
+
+  /// "Net Hunter · 1100"
+  final String label;
+}
+
+/// Everything the Profile screen shows for one player in one mode.
+class ProfileView {
+  const ProfileView({
+    required this.name,
+    required this.isMe,
+    required this.rank,
+    required this.status,
+    required this.ratingTitle,
+    required this.rating,
+    required this.change,
+    required this.points,
+    required this.rankLines,
+    required this.minY,
+    required this.maxY,
+    required this.lastSessionFrom,
+    required this.wins,
+    required this.draws,
+    required this.losses,
+    required this.recent,
+  });
+
+  final String name;
+  final bool isMe;
+
+  /// Null while Unranked.
+  final Rank? rank;
+
+  /// "Unranked · 3 games left", "Inactive" or null.
+  final String? status;
+
+  /// "Doubles rating"
+  final String ratingTitle;
+
+  /// "1139"
+  final String rating;
+
+  /// Rating change over the player's last session, or null before any match.
+  final int? change;
+
+  /// Empty before any match.
+  final List<ChartPoint> points;
+  final List<RankLine> rankLines;
+  final double minY;
+  final double maxY;
+
+  /// Where the shaded last session starts on the chart.
+  final double lastSessionFrom;
+  final String wins;
+  final String draws;
+  final String losses;
+
+  /// Newest first, the player's team on top.
+  final List<MatchLine> recent;
+}
+
+const recentMatches = 5;
+
+/// "+12", "−8" or "0".
+String signed(int change) => switch (change) {
+  > 0 => '+$change',
+  < 0 => '−${-change}',
+  _ => '0',
+};
+
+ProfileView profileView({
+  required String uid,
+  required String me,
+  required MatchType mode,
+  required List<Member> members,
+  required List<Match> matches,
+  required PlayerRating? rating,
+}) {
+  final names = {for (final member in members) member.uid: member.name};
+  final byId = {for (final match in matches) match.id: match};
+  final history = rating?.history ?? const <RatingPoint>[];
+  final played = rating?.matches ?? 0;
+
+  // "Arjun S. + Dev K.", the other team, for the chart's labels.
+  String opponents(Match match) => teamName(
+    match.teamA.contains(uid) ? match.teamB : match.teamA,
+    shortNames(matchNames(match, names)),
+  );
+
+  final points = history.isEmpty
+      ? const <ChartPoint>[]
+      : [
+          ChartPoint(
+            match: 0,
+            rating: startingRating,
+            label: 'Start · ${startingRating.round()}',
+          ),
+          for (final (index, point) in history.indexed)
+            ChartPoint(
+              match: index + 1,
+              rating: point.rating,
+              label:
+                  'vs ${opponents(byId[point.matchId]!)} · '
+                  '${signed(point.change.round())}',
+            ),
+        ];
+
+  // The last session is every match from the session of the latest one.
+  var from = history.length;
+  final lastSession = history.isEmpty
+      ? null
+      : byId[history.last.matchId]!.sessionId;
+  while (from > 0 &&
+      byId[history[from - 1].matchId]!.sessionId == lastSession) {
+    from--;
+  }
+  final change = history.isEmpty
+      ? null
+      : (history.last.rating -
+                (from == 0 ? startingRating : history[from - 1].rating))
+            .round();
+
+  final ratings = points.map((point) => point.rating);
+  final minY = ratings.isEmpty
+      ? 0.0
+      : ratings.reduce((a, b) => a < b ? a : b) - 50;
+  final maxY = ratings.isEmpty
+      ? 0.0
+      : ratings.reduce((a, b) => a > b ? a : b) + 50;
+  final current = rating?.rating ?? startingRating;
+
+  return ProfileView(
+    name: names[uid] ?? 'Unknown',
+    isMe: uid == me,
+    rank: played < placementMatches ? null : rankFor(current),
+    status: played < placementMatches
+        ? 'Unranked · ${placementMatches - played} '
+              '${placementMatches - played == 1 ? 'game' : 'games'} left'
+        : rating!.inactive
+        ? 'Inactive'
+        : null,
+    ratingTitle: '${mode == MatchType.singles ? 'Singles' : 'Doubles'} rating',
+    rating: current.round().toString(),
+    change: change,
+    points: points,
+    rankLines: [
+      for (final rank in Rank.values)
+        if (rank.minRating > minY && rank.minRating < maxY)
+          RankLine(
+            rating: rank.minRating.toDouble(),
+            label: '${rank.label} · ${rank.minRating}',
+          ),
+    ],
+    minY: minY,
+    maxY: maxY,
+    lastSessionFrom: from.toDouble(),
+    wins: '${rating?.wins ?? 0}',
+    draws: '${rating?.draws ?? 0}',
+    losses: '${rating?.losses ?? 0}',
+    recent: [
+      for (final point in history.reversed.take(recentMatches))
+        matchLine(
+          byId[point.matchId]!,
+          names,
+          onTop: uid,
+          change: point.change.round(),
+        ),
+    ],
+  );
+}
+
+typedef ProfileKey = ({String groupId, String uid});
+
+final profileProvider = FutureProvider.autoDispose
+    .family<ProfileView, ProfileKey>((ref, key) async {
+      final members = await ref.watch(membersProvider(key.groupId).future);
+      final matches = await ref.watch(matchesProvider(key.groupId).future);
+      final ratings = await ref.watch(ratingsProvider(key.groupId).future);
+      final mode = ref.watch(ratingModeProvider);
+      return profileView(
+        uid: key.uid,
+        me: ref.watch(authStateProvider).value?.uid ?? '',
+        mode: mode,
+        members: members,
+        matches: matches,
+        rating: ratings[mode]?[key.uid],
+      );
+    });
+
+/// Renames you everywhere: your saved name, then your copy in each group.
+/// Two repositories, so this view model combines them.
+class EditNameViewModel extends AsyncNotifier<void> {
+  @override
+  Future<void> build() async {}
+
+  Future<void> save(String name) => _run(() async {
+    final uid = ref.read(authStateProvider).value?.uid;
+    if (uid == null) return;
+    final trimmed = name.trim();
+    await ref.read(authRepositoryProvider).updateName(uid, trimmed);
+    final groups = ref.read(groupRepositoryProvider);
+    final mine = await groups.watchMyGroups(uid).first;
+    for (final member in mine) {
+      await groups.updateMemberName(member.groupId, uid, trimmed);
+    }
+  });
+
+  Future<void> _run(Future<void> Function() command) async {
+    state = const AsyncLoading();
+    try {
+      await command();
+      if (!ref.mounted) return;
+      state = const AsyncData(null);
+    } catch (error, stackTrace) {
+      if (!ref.mounted) return;
+      state = AsyncError(error, stackTrace);
+    }
+  }
+}
+
+final editNameViewModelProvider =
+    AsyncNotifierProvider.autoDispose<EditNameViewModel, void>(
+      EditNameViewModel.new,
+    );

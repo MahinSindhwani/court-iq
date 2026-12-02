@@ -84,7 +84,7 @@ Roles: **signed in** (any signed-in user), **self** (the uid in the path is your
 | `users/{uid}` | signed in | no | self; only `name`, 1–30, trimmed | self; only `name`, 1–30, trimmed | no |
 | `invites/{code}` | signed in | no | the group's admin in the creating batch (`getAfter`), with the group's code and name | no | the admin, in the batch that deletes the group |
 | `groups/{gid}` | member | no | signed in; `adminId == uid`, valid name and code, server time; its invite and admin member in the same batch, and the code not taken | admin; only `adminId`, and the new admin is a member | admin; the invite and the admin's member doc are deleted in the same batch |
-| `members/{uid}` | member; or self (to check before joining) | member; and your own docs through the collection-group query | self; `code` and `groupName` match the group (`getAfter`), `name` is your saved name (or "Unknown"), server time | self; only `name`, 1–30 | self if not the admin, or the admin when the same batch hands off or deletes the group; the admin for anyone else |
+| `members/{uid}` | member; or self (to check before joining) | member; and your own docs through the collection-group query | self; `code` and `groupName` match the group (`getAfter`), `name` is your saved name (or "Unknown"), server time | self; only `name`, 1–30, and it must be your saved name | self if not the admin, or the admin when the same batch hands off or deletes the group; the admin for anyone else |
 | `sessions/{sid}` | member | member | member; `startedBy == uid`, `open == true`, `endedAt == null`, server time, `checkedIn == [uid]` | member, while open; only `open`, `endedAt`, `checkedIn`, `onBreak`; one player added at a time and only a member; on a break means checked in; closing stamps the server time | the admin, in the batch that deletes the group |
 | `matches/{mid}` | member | member | member; `recordedBy == uid`, server time, into an open session, a valid match (below); every player a member with their member name in `names`; `stakeId == null` until stakes | the recorder within 5 minutes of `createdAt`: only `target` and `sets`, still a valid score | admin; or the recorder within 5 minutes of `createdAt` |
 | `stakes/{id}` | member | member | member who is a player in it; `acceptedBy == [uid]`, `paid == false` | a player adds only themselves to `acceptedBy`; or a winner of the linked match sets `paid` and `matchId` | no |
@@ -182,7 +182,9 @@ Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's la
 /groups/:gid/session/matches/:mid/edit   Record match (6), editing the score
 /groups/:gid/leaderboard                     Leaderboard (8)      bottom bar
 /groups/:gid/leaderboard/players/:uid        Profile (9) of another player, Leaderboard tab selected
+/groups/:gid/leaderboard/players/:uid/matches/:mid[/edit]   Match result (7) from their profile
 /groups/:gid/profile                         Profile (9), your own   bottom bar
+/groups/:gid/profile/matches/:mid[/edit]     Match result (7) from your profile
 /groups/:gid/profile/head-to-head            Head-to-head (O1)
 /groups/:gid/stakes                      Stakes (10)
 /groups/:gid/session/settings            Members and settings (11)

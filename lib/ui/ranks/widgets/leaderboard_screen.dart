@@ -13,6 +13,7 @@ import '../../core/player_avatar.dart';
 import '../../core/rank_badge.dart';
 import '../../core/theme.dart';
 import '../view_models/leaderboard_view_model.dart';
+import '../view_models/ratings_view_model.dart';
 
 class LeaderboardScreen extends ConsumerWidget {
   const LeaderboardScreen({super.key, required this.groupId});
@@ -22,7 +23,7 @@ class LeaderboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final boardAsync = ref.watch(leaderboardProvider(groupId));
-    final mode = ref.watch(leaderboardViewModelProvider);
+    final mode = ref.watch(ratingModeProvider);
     final me = ref.watch(authStateProvider).value?.uid ?? '';
     final name = ref.watch(groupProvider(groupId)).value?.name ?? '';
     // Your own row opens the Profile tab; anyone else's opens under the
@@ -52,9 +53,8 @@ class LeaderboardScreen extends ConsumerWidget {
                 ButtonSegment(value: MatchType.doubles, label: Text('Doubles')),
               ],
               selected: {mode},
-              onSelectionChanged: (modes) => ref
-                  .read(leaderboardViewModelProvider.notifier)
-                  .setMode(modes.first),
+              onSelectionChanged: (modes) =>
+                  ref.read(ratingModeProvider.notifier).setMode(modes.first),
             ),
             const SizedBox(height: 12),
             if (board.podium.isEmpty)

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../domain/models/match_type.dart';
 import '../../../domain/models/member.dart';
 import '../../../domain/models/player_rating.dart';
 import '../../../domain/models/rank.dart';
@@ -148,24 +147,11 @@ Leaderboard leaderboard({
   );
 }
 
-/// Which mode the leaderboard shows. Singles first, as it is the left tab.
-class LeaderboardViewModel extends Notifier<MatchType> {
-  @override
-  MatchType build() => MatchType.singles;
-
-  void setMode(MatchType mode) => state = mode;
-}
-
-final leaderboardViewModelProvider =
-    NotifierProvider.autoDispose<LeaderboardViewModel, MatchType>(
-      LeaderboardViewModel.new,
-    );
-
 final leaderboardProvider = FutureProvider.autoDispose
     .family<Leaderboard, String>((ref, groupId) async {
       final members = await ref.watch(membersProvider(groupId).future);
       final ratings = await ref.watch(ratingsProvider(groupId).future);
-      final mode = ref.watch(leaderboardViewModelProvider);
+      final mode = ref.watch(ratingModeProvider);
       final uid = ref.watch(authStateProvider).value?.uid ?? '';
       return leaderboard(
         members: members,

@@ -183,6 +183,20 @@ final sessionsProvider = StreamProvider.autoDispose
 
 typedef Ratings = Map<MatchType, Map<String, PlayerRating>>;
 
+/// Singles or Doubles, shared by the Leaderboard and profiles so a profile
+/// opens on the mode you were looking at. Singles first, as it is the left
+/// tab.
+class RatingModeViewModel extends Notifier<MatchType> {
+  @override
+  MatchType build() => MatchType.singles;
+
+  void setMode(MatchType mode) => state = mode;
+}
+
+final ratingModeProvider = NotifierProvider<RatingModeViewModel, MatchType>(
+  RatingModeViewModel.new,
+);
+
 /// Everyone's singles and doubles ratings in the group.
 final ratingsProvider = FutureProvider.autoDispose.family<Ratings, String>((
   ref,

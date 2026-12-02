@@ -51,7 +51,7 @@ One game runs at a time. The app proposes teams, and players can change them.
 2. **Who plays:** if more players are checked in than the game needs, the player who sat out last match plays first, then whoever has played the fewest games tonight. Nobody sits out twice in a row. Players on a break are skipped.
 3. **Balance:** the app tries every split (3 for doubles) and picks the one with the closest average ratings.
 4. **Mix it up:** if several splits are within 25 rating points of the fairest, it picks one at random, so partners change. This also covers a new group where everyone is at 1000.
-5. **Re-roll or swap:** re-roll picks another fair split, or brings in someone sitting out when the rotation has a tie. Players can swap people by hand; ratings still update normally.
+5. **Re-roll or swap:** re-roll picks random teams from everyone available, never the same as the ones shown. The rotation only decides the first suggestion, so a re-roll can bring in anyone. A meter shows how fair the teams are from the gap between the team averages, like "Uneven · 142 Elo-point diff": Balanced up to 50 Elo points, Uneven up to 150, Cooked past that. Players can swap people by hand; ratings still update normally.
 
 With 3 players the app suggests singles with 1 sitting out; with 5, doubles with 1 sitting out. There is no 2 vs 1.
 
@@ -74,7 +74,8 @@ With 3 players the app suggests singles with 1 sitting out; with 5, doubles with
 - Elo: beating a stronger side earns more. A draw counts as half a win.
 - Close matches move ratings less. Sets decide first, then points as a share of the target, so 7-point and 21-point sets count the same. A 19–21 loss costs little.
 - In doubles, both teammates get the same change.
-- Placement: a new player's first 5 matches count double, and they show as Unranked until then.
+- Placement: a new player's first 5 matches count 1.5 times, and they show as Unranked until then.
+- The Session screen shows each checked-in player's better rank of the two, like "Drop Shot", or "Unranked" until either mode is ranked. Their profile shows each mode's rank and the games left until ranked.
 - Back in form: after missing 3 or more sessions, a player's next 3 matches count 1.5 times.
 - Win streak: 3 or more wins in a row gives a small bonus (about +3). It adds points over time, so it stays small.
 - No rank shield: your rank always matches your rating.
@@ -95,7 +96,7 @@ With 3 players the app suggests singles with 1 sitting out; with 5, doubles with
 ## Leaderboard, profiles and head-to-head
 
 - The leaderboard ranks the group by singles or doubles rating. Each row shows rank, rating, matches played, and a streak mark for 3+ wins in a row.
-- New players are Unranked until 5 matches. Players with no match in the last 4 sessions are Inactive; their rating is kept, not lowered.
+- New players are Unranked until 5 matches. Players with no match in that mode's last 4 sessions are Inactive; their rating is kept, not lowered.
 - Anyone in the group can open anyone's profile: rank, rating, wins, draws and losses, recent matches and a rating history chart.
 - The chart's x-axis is the match number. Above it, a ticker shows the rating and the change since the last session (green up, coral down). Dashed lines mark the rank boundaries; touching a point shows the opponent and the change.
 - Leaderboard order: rating, then matches played, then name. The top 3 stand on a podium.

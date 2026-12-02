@@ -138,7 +138,7 @@ Checked-in players not on a break, ordered by: sat out the previous match first,
 ### Team balancer
 - Doubles has 3 splits of 4 players; singles has 1.
 - `gap = |avg(A) - avg(B)|` using ratings in that mode.
-- Fair splits: every split with `gap <= minGap + 25`. Pick one at random (`Random` is passed in). Re-roll draws again with the same rotation, so someone sitting out can come in when tied; otherwise it picks another fair split. Tap two players to swap them.
+- Fair splits: every split with `gap <= minGap + 25`. Pick one at random (`Random` is passed in). Re-roll picks random players and a random split from everyone available, never the current teams; the rotation only decides the first suggestion. Fairness meter from the gap itself: Balanced up to 50, Uneven up to 150, then Cooked. Tap two players to swap them.
 
 ### Ratings (per player, per mode, starting at 1000)
 Process the group's matches oldest first:
@@ -150,12 +150,12 @@ Process the group's matches oldest first:
    - `setShare` = `|setsA - setsB| / totalSets`.
    - `margin` = `pointShare` for one set, else `0.5 * setShare + 0.5 * pointShare`.
    - `M = clamp(0.6 + 0.8 * margin, 0.6, 1.4)`. 21–19 gives about 0.68; 21–5 about 1.21.
-4. `delta = 32 * M * (SA - EA)`. Team A gets `+delta`, team B `-delta`; teammates get the same.
-5. Each player's multiplier: ×2 while they have fewer than 5 matches in this mode (placement); otherwise ×1.5 for the next 3 matches after missing 3+ sessions in a row (a session with at least one match where they played none).
+4. `delta = 48 * M * (SA - EA)` (K = 48, so a good night usually earns a rank). Team A gets `+delta`, team B `-delta`; teammates get the same.
+5. Each player's multiplier: ×1.5 while they have fewer than 5 matches in this mode (placement); otherwise ×1.5 for the next 3 matches after missing 3+ sessions in a row (a session with at least one match in this mode where they played none). Both multipliers apply to draws too.
 6. Win streak (O3): a winner on 3+ wins in a row, counting this one, gets +3.
 7. Keep doubles in the math; round only for display.
 
-Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's last 4 sessions that had matches.
+Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's last 4 sessions that had matches in that mode.
 
 ### Ranks
 

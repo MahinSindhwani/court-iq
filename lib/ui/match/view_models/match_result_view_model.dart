@@ -5,8 +5,10 @@ import '../../../data/repositories/match_repository.dart';
 import '../../../domain/models/match.dart';
 import '../../../domain/models/match_result.dart';
 import '../../../domain/models/match_type.dart';
+import '../../../domain/models/player_rating.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../groups/view_models/group_view_model.dart';
+import '../../ranks/view_models/ratings_view_model.dart';
 import '../../record/view_models/record_match_view_model.dart';
 import '../../session/view_models/session_view_model.dart';
 
@@ -37,6 +39,23 @@ final clockProvider = StreamProvider.autoDispose<DateTime>((ref) async* {
   yield DateTime.now();
   yield* Stream.periodic(const Duration(seconds: 1), (_) => DateTime.now());
 });
+
+/// A player on the result, with their rating after this match.
+class ResultPlayer {
+  const ResultPlayer({
+    required this.name,
+    required this.rating,
+    required this.change,
+  });
+
+  final String name;
+
+  /// "1012"
+  final String rating;
+
+  /// The rating change from this match, rounded: 9 or −9.
+  final int change;
+}
 
 class SetLine {
   const SetLine({
@@ -75,8 +94,8 @@ class MatchResultView {
   final bool draw;
 
   /// Full names for the team cards.
-  final List<String> playersA;
-  final List<String> playersB;
+  final List<ResultPlayer> playersA;
+  final List<ResultPlayer> playersB;
   final List<SetLine> sets;
   final DateTime? createdAt;
   final bool isRecorder;
@@ -89,12 +108,14 @@ final matchResultViewProvider = FutureProvider.autoDispose
       final matches = await ref.watch(matchesProvider(key.groupId).future);
       final group = await ref.watch(groupProvider(key.groupId).future);
       final members = await ref.watch(membersProvider(key.groupId).future);
+      final ratings = await ref.watch(ratingsProvider(key.groupId).future);
       final uid = ref.watch(authStateProvider).value?.uid ?? '';
       final match = matches.where((m) => m.id == key.matchId).firstOrNull;
       if (match == null) return null;
       return matchResultView(
         match,
         {for (final member in members) member.uid: member.name},
+        ratings: ratings[match.type] ?? const {},
         uid: uid,
         isAdmin: group.adminId == uid,
       );
@@ -103,10 +124,22 @@ final matchResultViewProvider = FutureProvider.autoDispose
 MatchResultView matchResultView(
   Match match,
   Map<String, String> names, {
+  Map<String, PlayerRating> ratings = const {},
   required String uid,
   required bool isAdmin,
 }) {
   final full = matchNames(match, names);
+  ResultPlayer player(String uid) {
+    final point = ratings[uid]?.history
+        .where((point) => point.matchId == match.id)
+        .firstOrNull;
+    return ResultPlayer(
+      name: full[uid]!,
+      rating: (point?.rating ?? startingRating).round().toString(),
+      change: point?.change.round() ?? 0,
+    );
+  }
+
   final short = shortNames(full);
   final nameA = teamName(match.teamA, short);
   final nameB = teamName(match.teamB, short);
@@ -123,8 +156,8 @@ MatchResultView matchResultView(
         '$type · to ${match.target} · '
         'Sets won $wonA–${match.sets.length - wonA}',
     draw: result == MatchResult.draw,
-    playersA: [for (final uid in match.teamA) full[uid]!],
-    playersB: [for (final uid in match.teamB) full[uid]!],
+    playersA: [for (final uid in match.teamA) player(uid)],
+    playersB: [for (final uid in match.teamB) player(uid)],
     sets: [
       for (final (index, set) in match.sets.indexed)
         SetLine(

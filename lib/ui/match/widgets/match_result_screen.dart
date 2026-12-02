@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/confirm_dialog.dart';
+import '../../core/delta_chip.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
@@ -243,7 +244,7 @@ class _Team extends StatelessWidget {
   const _Team({required this.label, required this.players});
 
   final String label;
-  final List<String> players;
+  final List<ResultPlayer> players;
 
   @override
   Widget build(BuildContext context) {
@@ -256,19 +257,27 @@ class _Team extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label, style: text.labelSmall),
-            for (final name in players) ...[
+            for (final player in players) ...[
               const SizedBox(height: 10),
               Row(
                 children: [
-                  PlayerAvatar(name: name),
+                  PlayerAvatar(name: player.name),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      name,
+                      player.name,
                       style: text.titleMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  Text(
+                    player.rating,
+                    style: text.labelLarge?.copyWith(
+                      fontFeatures: tabularFigures,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  DeltaChip(change: player.change),
                 ],
               ),
             ],

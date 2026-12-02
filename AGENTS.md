@@ -7,6 +7,7 @@ This is my COMP 4768 (MUN, Fall 2026) course project. It is graded against the a
 - The plan and every issue: GitHub issue #19 (pinned) and its linked issues. Each issue lists its tasks, decisions, rules and tests.
 - Data model, access rules and algorithms: `docs/PLAN.md`
 - Product design, visual design and edge cases: `docs/DESIGN.md`
+- Every write and the rule that checks it, the blocked requests and known limits: `docs/SECURITY.md`
 - The idea in short: `idea.md`
 
 Write every new project instruction in this file. `CLAUDE.md` is only an import line for Claude Code.
@@ -144,7 +145,7 @@ These are not in the lectures or A1–A3 but are needed for features in the appr
 | fl_chart | The feature learned on my own (rating chart). |
 | Security Rules with `get()`, `exists()` and helper functions | Membership and admin checks; L22 only compares the user with the document. |
 | Batched writes and `getAfter()` | Creating a group writes the group, its first member and its invite together. |
-| Rules on time and fields (`request.time`, `duration`, `keys().hasOnly`, the set-score check) | The 5-minute undo, valid scores and closing gaps the security scan would find. |
+| Rules on time and fields (`request.time`, `duration`, `keys().hasOnly`, the set-score check) | The 5-minute edit and delete, one open session per group, valid scores and closing gaps the security scan would find. |
 | Collection-group query and `firestore.indexes.json` | My groups finds every group the user is a member of. |
 | Riverpod `.family` providers | Most data belongs to one group or one player. |
 | `firebase deploy --only firestore` | Publishes the committed rules instead of pasting them into the console (L22). |

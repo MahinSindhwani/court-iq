@@ -80,7 +80,7 @@ With 3 players the app suggests singles with 1 sitting out; with 5, doubles with
 - Win streak: 3 or more wins in a row gives a small bonus (about +3). It adds points over time, so it stays small.
 - No rank shield: your rank always matches your rating.
 - Ratings are calculated from the match history and never stored, so nobody can edit their own rating.
-- Starting values to tune later: K = 32; closeness multiplier from 0.6 (very close) to 1.4 (blowout).
+- K = 48 (chess uses 32), so a good night usually earns a new rank; closeness multiplier from 0.6 (very close) to 1.4 (blowout).
 
 | Rank | Rating |
 |---|---|

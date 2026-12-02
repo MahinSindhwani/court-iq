@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../auth/view_models/auth_state_view_model.dart';
 import '../../core/group_nav_bar.dart';
+import '../../core/group_title.dart';
+import '../../groups/view_models/group_view_model.dart';
 
 /// Placeholder for the leaderboard. Replaced in #12.
 class RanksScreen extends ConsumerWidget {
@@ -12,8 +13,11 @@ class RanksScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final name = ref.watch(groupProvider(groupId)).value?.name ?? '';
     return Scaffold(
-      appBar: AppBar(title: const Text('Ranks')),
+      appBar: AppBar(
+        title: GroupTitle(title: 'Leaderboard', groupName: name),
+      ),
       body: Center(
         child: Text(
           'The leaderboard will show here.',
@@ -22,8 +26,7 @@ class RanksScreen extends ConsumerWidget {
       ),
       bottomNavigationBar: GroupNavBar(
         groupId: groupId,
-        uid: ref.watch(authStateProvider).value?.uid ?? '',
-        current: GroupTab.ranks,
+        current: GroupTab.leaderboard,
       ),
     );
   }

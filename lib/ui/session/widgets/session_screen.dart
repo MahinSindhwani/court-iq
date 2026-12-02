@@ -6,6 +6,7 @@ import '../../auth/view_models/auth_state_view_model.dart';
 import '../../core/confirm_dialog.dart';
 import '../../core/error_message.dart';
 import '../../core/group_nav_bar.dart';
+import '../../core/group_title.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
 import '../../core/theme.dart';
@@ -20,11 +21,10 @@ class SessionScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final name = ref.watch(groupProvider(groupId)).value?.name ?? '';
-    final uid = ref.watch(authStateProvider).value?.uid ?? '';
     final viewAsync = ref.watch(sessionViewProvider(groupId));
     return Scaffold(
       appBar: AppBar(
-        title: Text(name),
+        title: GroupTitle(title: 'Session', groupName: name),
         actions: [
           IconButton(
             icon: const Icon(Icons.group_outlined),
@@ -42,7 +42,6 @@ class SessionScreen extends ConsumerWidget {
       ),
       bottomNavigationBar: GroupNavBar(
         groupId: groupId,
-        uid: uid,
         current: GroupTab.session,
       ),
     );

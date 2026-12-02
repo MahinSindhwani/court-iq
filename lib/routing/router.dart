@@ -64,16 +64,25 @@ final router = GoRouter(
           ],
         ),
         GoRoute(
-          path: ':gid/ranks',
+          path: ':gid/leaderboard',
           builder: (context, state) =>
               RanksScreen(groupId: state.pathParameters['gid']!),
+          routes: [
+            // Another player's profile, under the leaderboard so its tab
+            // stays selected and Back returns to it.
+            GoRoute(
+              path: 'players/:uid',
+              builder: (context, state) => ProfileScreen(
+                groupId: state.pathParameters['gid']!,
+                uid: state.pathParameters['uid']!,
+              ),
+            ),
+          ],
         ),
         GoRoute(
-          path: ':gid/players/:uid',
-          builder: (context, state) => ProfileScreen(
-            groupId: state.pathParameters['gid']!,
-            uid: state.pathParameters['uid']!,
-          ),
+          path: ':gid/profile',
+          builder: (context, state) =>
+              ProfileScreen(groupId: state.pathParameters['gid']!),
         ),
       ],
     ),

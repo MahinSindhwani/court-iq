@@ -38,7 +38,7 @@ class TeamMakerScreen extends ConsumerWidget {
             children: [
               OutlinedButton.icon(
                 onPressed: teams?.canReroll == true ? viewModel.reroll : null,
-                icon: const Icon(Icons.autorenew),
+                icon: const Icon(Icons.casino_outlined),
                 label: const Text('Re-roll'),
               ),
               const SizedBox(height: 12),
@@ -113,7 +113,7 @@ class _Teams extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        _BalanceBar(balanced: teams.balanced, text: teams.balance),
+        _BalanceBar(fairness: teams.fairness, text: teams.balance),
         const SizedBox(height: 12),
         if (teams.sittingOut.isNotEmpty || teams.onBreak.isNotEmpty) ...[
           Text('Sitting out', style: small),
@@ -275,23 +275,39 @@ class _Versus extends StatelessWidget {
 }
 
 class _BalanceBar extends StatelessWidget {
-  const _BalanceBar({required this.balanced, required this.text});
+  const _BalanceBar({required this.fairness, required this.text});
 
-  final bool balanced;
+  final Fairness fairness;
   final String text;
 
   @override
   Widget build(BuildContext context) {
-    final color = balanced ? AppColors.green : AppColors.coralText;
+    final (background, color, icon) = switch (fairness) {
+      Fairness.balanced => (
+        AppColors.greenTint,
+        AppColors.green,
+        Icons.balance,
+      ),
+      Fairness.uneven => (
+        AppColors.coralTint,
+        AppColors.coralText,
+        Icons.balance,
+      ),
+      Fairness.cooked => (
+        AppColors.coral,
+        Colors.white,
+        Icons.local_fire_department,
+      ),
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: balanced ? AppColors.greenTint : AppColors.coralTint,
+        color: background,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          Icon(Icons.balance, size: 18, color: color),
+          Icon(icon, size: 18, color: color),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

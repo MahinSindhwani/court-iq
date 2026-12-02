@@ -4,13 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../domain/models/match_type.dart';
 import '../../groups/view_models/create_join_view_model.dart';
+import '../../ranks/view_models/ratings_view_model.dart';
 import '../../session/view_models/session_view_model.dart';
 
-/// Every player's rating until ratings are calculated from matches.
-const startingRating = 1000.0;
-
-/// How far a split's gap may be from the fairest one and still count as fair.
+/// How far a split's gap may be from the fairest one and still count as
+/// fair when teams are picked.
 const fairMargin = 25;
+
+/// The meter: a gap up to 50 is balanced (the favourite wins about 57% of
+/// the time), up to 150 uneven (about 70%), past that cooked.
+const balancedGap = 50;
+const unevenGap = 150;
+
+enum Fairness { balanced, uneven, cooked }
 
 typedef Split = ({List<String> teamA, List<String> teamB, double gap});
 
@@ -70,15 +76,15 @@ List<Split> fairSplits(List<String> players, Map<String, double> ratings) {
   ];
 }
 
-/// A fair split at random, other than [avoid] when there is another.
-Split pickSplit(List<Split> fair, Random random, {Split? avoid}) {
-  final others = [
-    for (final split in fair)
-      if (avoid == null || !sameSplit(split, avoid)) split,
-  ];
-  final options = others.isEmpty ? fair : others;
-  return options[random.nextInt(options.length)];
-}
+/// A fair split at random.
+Split pickSplit(List<Split> fair, Random random) =>
+    fair[random.nextInt(fair.length)];
+
+Fairness fairnessOf(double gap) => gap <= balancedGap
+    ? Fairness.balanced
+    : gap <= unevenGap
+    ? Fairness.uneven
+    : Fairness.cooked;
 
 bool sameSplit(Split a, Split b) {
   bool same(List<String> x, List<String> y) =>
@@ -109,7 +115,7 @@ class TeamMaker {
     required this.sittingOut,
     required this.onBreak,
     required this.names,
-    required this.ratings,
+    required this.ratingsByMode,
     this.satOutLast = const {},
     this.matchesTonight = const {},
     this.selected,
@@ -128,7 +134,10 @@ class TeamMaker {
   /// Names of the players on a break, who sit out too.
   final List<String> onBreak;
   final Map<String, String> names;
-  final Map<String, double> ratings;
+
+  /// Each player's singles and doubles rating.
+  final Map<MatchType, Map<String, double>> ratingsByMode;
+  Map<String, double> get ratings => ratingsByMode[type] ?? const {};
 
   /// Rotation: who sat out the last match, and matches played tonight.
   final Set<String> satOutLast;
@@ -138,22 +147,22 @@ class TeamMaker {
   bool get enough => available.length >= MatchType.singles.players;
   bool get canDoubles => available.length >= MatchType.doubles.players;
 
-  List<String> get _playing => [...teamA, ...teamB];
   Split get _current =>
       (teamA: teamA, teamB: teamB, gap: _gap(teamA, teamB, ratings));
 
-  /// Re-roll can bring in someone sitting out or pick another fair split.
+  /// Re-roll can bring in someone sitting out or change partners. Only
+  /// singles with nobody sitting out has no other teams.
   bool get canReroll =>
-      enough &&
-      (sittingOut.isNotEmpty || fairSplits(_playing, ratings).length > 1);
+      enough && (available.length > type.players || type == MatchType.doubles);
 
-  /// A hand swap can leave the teams outside the fair range.
-  bool get balanced =>
-      fairSplits(_playing, ratings).any((split) => sameSplit(split, _current));
+  Fairness get fairness => fairnessOf(_current.gap);
 
   String get balance =>
-      '${balanced ? 'Balanced' : 'Uneven'} · gap of '
-      '${_current.gap.round()} points';
+      '${switch (fairness) {
+        Fairness.balanced => 'Balanced',
+        Fairness.uneven => 'Uneven',
+        Fairness.cooked => 'Cooked',
+      }} · ${_current.gap.round()} Elo-point diff';
 
   String averageA() => _average(teamA, ratings).round().toString();
   String averageB() => _average(teamB, ratings).round().toString();
@@ -178,7 +187,7 @@ class TeamMaker {
     sittingOut: sittingOut ?? this.sittingOut,
     onBreak: onBreak,
     names: names,
-    ratings: ratings,
+    ratingsByMode: ratingsByMode,
     satOutLast: satOutLast,
     matchesTonight: matchesTonight,
     selected: selected == null ? this.selected : selected(),
@@ -201,8 +210,14 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
     ref.watch(
       sessionViewProvider(groupId).select((view) => _lineup(view.value)),
     );
+    // Rebuilt when the ratings load or change, such as after a score is
+    // edited, but not when the same ratings are calculated again.
+    ref.watch(
+      ratingsProvider(groupId).select((async) => _ratingKey(async.value)),
+    );
     final view = ref.read(sessionViewProvider(groupId)).value;
-    if (view == null) return null;
+    final ratings = ref.read(ratingsProvider(groupId)).value;
+    if (view == null || ratings == null) return null;
     final available = [
       for (final player in view.players)
         if (!player.onBreak) player.uid,
@@ -216,7 +231,13 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
           if (player.onBreak) player.name,
       ],
       names: {for (final player in view.players) player.uid: player.name},
-      ratings: {for (final player in view.players) player.uid: startingRating},
+      ratingsByMode: {
+        for (final mode in MatchType.values)
+          mode: {
+            for (final player in view.players)
+              player.uid: ratings[mode]?[player.uid]?.rating ?? startingRating,
+          },
+      },
       satOutLast: {
         if (last != null)
           for (final uid in available)
@@ -231,6 +252,14 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
     );
   }
 
+  static String? _ratingKey(Ratings? ratings) => ratings == null
+      ? null
+      : [
+          for (final MapEntry(key: mode, value: players) in ratings.entries)
+            for (final player in players.values)
+              '${mode.name}:${player.uid}:${player.rating.round()}',
+        ].join(',');
+
   static String? _lineup(SessionView? view) => view == null
       ? null
       : '${view.tonight.length};'
@@ -241,10 +270,9 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
     required List<String> available,
     required List<String> onBreak,
     required Map<String, String> names,
-    required Map<String, double> ratings,
+    required Map<MatchType, Map<String, double>> ratingsByMode,
     Set<String> satOutLast = const {},
     Map<String, int> matchesTonight = const {},
-    Split? avoid,
   }) {
     final empty = TeamMaker(
       type: type,
@@ -254,7 +282,7 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
       sittingOut: available,
       onBreak: onBreak,
       names: names,
-      ratings: ratings,
+      ratingsByMode: ratingsByMode,
       satOutLast: satOutLast,
       matchesTonight: matchesTonight,
     );
@@ -266,11 +294,7 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
       satOutLast: satOutLast,
       matchesTonight: matchesTonight,
     );
-    final split = pickSplit(
-      fairSplits(playing, ratings),
-      _random,
-      avoid: avoid,
-    );
+    final split = pickSplit(fairSplits(playing, empty.ratings), _random);
     return empty.copyWith(
       teamA: split.teamA,
       teamB: split.teamB,
@@ -289,33 +313,35 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
       available: teams.available,
       onBreak: teams.onBreak,
       names: teams.names,
-      ratings: teams.ratings,
+      ratingsByMode: teams.ratingsByMode,
       satOutLast: teams.satOutLast,
       matchesTonight: teams.matchesTonight,
     );
   }
 
-  /// New teams with the same rotation: someone sitting out may come in, or
-  /// the same players get another fair split.
+  /// Random teams from everyone available, never the same as these. The
+  /// rotation only decides the first teams; a re-roll is the group's call.
   void reroll() {
     final teams = state;
     if (teams == null || !teams.canReroll) return;
     // The draw is random, so a few tries find teams other than these.
-    for (var tries = 0; tries < 10; tries++) {
-      final next = _make(
-        type: teams.type,
-        available: teams.available,
-        onBreak: teams.onBreak,
-        names: teams.names,
-        ratings: teams.ratings,
-        satOutLast: teams.satOutLast,
-        matchesTonight: teams.matchesTonight,
-        avoid: teams._current,
+    for (var tries = 0; tries < 20; tries++) {
+      final playing = ([
+        ...teams.available,
+      ]..shuffle(_random)).take(teams.type.players).toList();
+      final splits = allSplits(playing, teams.ratings);
+      final split = splits[_random.nextInt(splits.length)];
+      if (sameSplit(split, teams._current)) continue;
+      state = teams.copyWith(
+        teamA: split.teamA,
+        teamB: split.teamB,
+        sittingOut: [
+          for (final uid in teams.available)
+            if (!playing.contains(uid)) uid,
+        ],
+        selected: () => null,
       );
-      if (!sameSplit(next._current, teams._current)) {
-        state = next;
-        return;
-      }
+      return;
     }
   }
 

@@ -53,12 +53,22 @@ class SessionPlayer {
 
 /// One of tonight's matches, ready to show.
 class MatchLine {
-  const MatchLine({required this.id, required this.teams, required this.sets});
+  const MatchLine({
+    required this.id,
+    required this.teams,
+    required this.result,
+    required this.draw,
+    required this.sets,
+  });
 
   final String id;
 
-  /// "Priya + Dev vs Mahin + Arjun (Priya + Dev won)"
+  /// "Priya + Dev vs Mahin + Arjun"
   final String teams;
+
+  /// "Priya + Dev won" or "Draw"
+  final String result;
+  final bool draw;
 
   /// Each set's points, "21–17 · 19–21 · 21–15".
   final String sets;
@@ -157,20 +167,40 @@ SessionView sessionView(
   );
 }
 
-// Current names first, so a renamed player shows their new name; a player
-// who left keeps the name saved on the match.
+/// Each player's name. Current names first, so a renamed player shows their
+/// new name; a player who left keeps the name saved on the match.
+Map<String, String> matchNames(Match match, Map<String, String> names) => {
+  for (final uid in match.players)
+    uid: names[uid] ?? match.names[uid] ?? 'Unknown',
+};
+
+/// "Priya S.": first name and last initial, so teams fit on one line. A
+/// one-word name stays as it is.
+String shortName(String name) {
+  final words = name.trim().split(RegExp(r'\s+'));
+  return words.length == 1 ? words.first : '${words.first} ${words.last[0]}.';
+}
+
+Map<String, String> shortNames(Map<String, String> names) =>
+    names.map((uid, name) => MapEntry(uid, shortName(name)));
+
+/// "Priya + Dev"
+String teamName(List<String> uids, Map<String, String> names) =>
+    uids.map((uid) => names[uid] ?? 'Unknown').join(' + ');
+
 MatchLine _matchLine(Match match, Map<String, String> names) {
-  String team(List<String> uids) => uids
-      .map((uid) => names[uid] ?? match.names[uid] ?? 'Unknown')
-      .join(' + ');
-  final result = switch (matchResult(match.sets)) {
-    MatchResult.teamA => '${team(match.teamA)} won',
-    MatchResult.teamB => '${team(match.teamB)} won',
-    MatchResult.draw => 'draw',
-  };
+  final short = shortNames(matchNames(match, names));
+  String team(List<String> uids) => teamName(uids, short);
+  final result = matchResult(match.sets);
   return MatchLine(
     id: match.id,
-    teams: '${team(match.teamA)} vs ${team(match.teamB)} ($result)',
+    teams: '${team(match.teamA)} vs ${team(match.teamB)}',
+    result: switch (result) {
+      MatchResult.teamA => '${team(match.teamA)} won',
+      MatchResult.teamB => '${team(match.teamB)} won',
+      MatchResult.draw => 'Draw',
+    },
+    draw: result == MatchResult.draw,
     sets: match.sets.map((set) => '${set.a}–${set.b}').join(' · '),
   );
 }

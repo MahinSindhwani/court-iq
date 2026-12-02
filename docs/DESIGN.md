@@ -13,7 +13,7 @@ The admin is a moderator, not a gatekeeper. Members can run a normal night witho
 | Start or end a session | Yes | |
 | Check in yourself or a friend, take a break | Yes | |
 | Make teams, swap players, record a match | Yes | |
-| Undo your own match entry (within 5 minutes) | Yes | |
+| Fix the score of, or delete, your own match entry (within 5 minutes) | Yes | |
 | Reset the invite code | Yes (later) | |
 | Propose, accept or settle stakes | Yes | |
 | Delete any match | | Yes |
@@ -64,9 +64,9 @@ With 3 players the app suggests singles with 1 sitting out; with 5, doubles with
 - If the sets are tied when the players stop (for example 1–1), the match is a draw.
 - Any member can record a match while the session is open, so someone sitting out can keep score.
 - Scores go in with − and + during play, or are typed in at the end.
-- The Session screen lists tonight's matches and the profile lists recent matches. Tapping one opens its result, where the recorder can undo and the admin can delete.
-- Whoever recorded a match can undo it for 5 minutes. After that, only the admin can delete it.
-- There is no opponent confirmation step. The undo window and admin delete cover mistakes.
+- The Session screen lists tonight's matches and the profile lists recent matches. Tapping one opens its result, where the recorder can edit the score or delete it and the admin can delete it.
+- Whoever recorded a match can fix its score (sets and points per set, not the players) or delete it for 5 minutes. After that, only the admin can delete it, and nobody can edit it.
+- There is no opponent confirmation step. The 5-minute edit window and admin delete cover mistakes.
 
 ## Ratings and ranks
 
@@ -116,7 +116,8 @@ A stake is a friendly bet on a match. The app only keeps a record; no money move
 
 | Situation | What happens |
 |---|---|
-| A match is undone or deleted | Ratings recalculate as if it never happened. Its stake is cancelled, along with any double or nothing that came from it. |
+| A match's score is edited | Ratings recalculate with the new score. |
+| A match is deleted | Ratings recalculate as if it never happened. Its stake is cancelled, along with any double or nothing that came from it. |
 | A match with a stake ends in a draw | The stake is cancelled. |
 | A player leaves or is removed | Their matches stay. They are hidden from the leaderboard. |
 | The admin leaves | The member who joined earliest becomes admin. |
@@ -133,7 +134,7 @@ A stake is a friendly bet on a match. The app only keeps a record; no money move
 | Accounts and groups (core 1) | Email sign-in, many groups, invite codes, admin removes members and hands off the role, leave group with automatic handoff, delete the group | Reset invite code, rename the group |
 | Sessions (core 2) | Any member starts or ends a session, checks in self or a friend, Take a break | Auto-end after quiet hours |
 | Team maker (core 3) | Singles and doubles, balanced or random among fair splits, re-roll, manual swaps, sit-out rotation | Multiple courts at once |
-| Record a match (core 4) | Sets, targets 7/11/15/21, win by 2 with no cap, draws, 5-minute undo, admin delete | |
+| Record a match (core 4) | Sets, targets 7/11/15/21, win by 2 with no cap, draws, 5-minute edit or delete by the recorder, admin delete | |
 | Ratings and ranks (core 5) | Elo with closeness, draws, placement, back in form, 8 ranks | |
 | Leaderboard and profile (core 6) | Toggle, Unranked and Inactive, matches played, any profile, rating chart (fl_chart) | |
 | Head-to-head (optional 1) | Opponents and partners | |

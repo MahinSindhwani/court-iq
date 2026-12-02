@@ -54,6 +54,38 @@ class FirebaseMatchRepository implements MatchRepository {
     }
   }
 
+  @override
+  Future<void> updateScore(
+    String groupId,
+    String matchId, {
+    required int target,
+    required List<SetScore> sets,
+  }) async {
+    try {
+      await _service.updateDocument('${_matches(groupId)}/$matchId', {
+        'target': target,
+        'sets': [
+          for (final set in sets) {'a': set.a, 'b': set.b},
+        ],
+      });
+    } catch (_) {
+      throw const MatchException(
+        "Couldn't save the changes. Please try again.",
+      );
+    }
+  }
+
+  @override
+  Future<void> deleteMatch(String groupId, String matchId) async {
+    try {
+      await _service.deleteDocument('${_matches(groupId)}/$matchId');
+    } catch (_) {
+      throw const MatchException(
+        "Couldn't delete the match. Please try again.",
+      );
+    }
+  }
+
   Match _toMatch(Map<String, dynamic> map) => Match(
     id: map['id'] as String,
     sessionId: map['sessionId'] as String,

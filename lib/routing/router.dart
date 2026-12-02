@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../ui/groups/widgets/create_join_screen.dart';
 import '../ui/groups/widgets/group_settings_screen.dart';
 import '../ui/groups/widgets/my_groups_screen.dart';
+import '../ui/match/widgets/match_result_screen.dart';
 import '../ui/profile/widgets/profile_screen.dart';
 import '../ui/ranks/widgets/ranks_screen.dart';
 import '../ui/record/widgets/record_match_screen.dart';
@@ -41,6 +42,22 @@ final router = GoRouter(
                   path: 'record',
                   builder: (context, state) =>
                       RecordMatchScreen(groupId: state.pathParameters['gid']!),
+                ),
+              ],
+            ),
+            GoRoute(
+              path: 'matches/:mid',
+              builder: (context, state) => MatchResultScreen(
+                groupId: state.pathParameters['gid']!,
+                matchId: state.pathParameters['mid']!,
+              ),
+              routes: [
+                GoRoute(
+                  path: 'edit',
+                  builder: (context, state) => RecordMatchScreen(
+                    groupId: state.pathParameters['gid']!,
+                    matchId: state.pathParameters['mid']!,
+                  ),
                 ),
               ],
             ),

@@ -208,7 +208,7 @@ class _OpenSession extends ConsumerWidget {
                 ),
               for (final (index, line) in view.matchLines.indexed) ...[
                 if (index > 0) const Divider(indent: 16),
-                _MatchRow(line: line),
+                _MatchRow(groupId: groupId, line: line),
               ],
               if (view.matchLines.isNotEmpty) const SizedBox(height: 6),
             ],
@@ -363,16 +363,38 @@ class _PlayerRow extends StatelessWidget {
 }
 
 class _MatchRow extends StatelessWidget {
-  const _MatchRow({required this.line});
+  const _MatchRow({required this.groupId, required this.line});
 
+  final String groupId;
   final MatchLine line;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return ListTile(
-      title: Text(line.teams, style: text.bodyLarge),
-      subtitle: Text(line.sets, style: text.bodySmall),
+      isThreeLine: true,
+      title: Text(
+        line.teams,
+        style: text.bodyLarge,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            line.result,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.bodySmall?.copyWith(
+              color: line.draw ? null : AppColors.green,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Text(line.sets, style: text.bodySmall),
+        ],
+      ),
+      onTap: () => context.go('/groups/$groupId/session/matches/${line.id}'),
     );
   }
 }

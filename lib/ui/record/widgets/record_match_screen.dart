@@ -4,35 +4,52 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/error_message.dart';
+import '../../core/loading.dart';
 import '../../core/theme.dart';
 import '../../session/view_models/session_view_model.dart';
 import '../view_models/record_match_view_model.dart';
 
+/// Records a new match, or edits the score of match [matchId].
 class RecordMatchScreen extends ConsumerWidget {
-  const RecordMatchScreen({super.key, required this.groupId});
+  const RecordMatchScreen({super.key, required this.groupId, this.matchId});
 
   final String groupId;
+  final String? matchId;
+
+  RecordKey get _key => (groupId: groupId, matchId: matchId);
 
   Future<void> _save(BuildContext context, WidgetRef ref) async {
     final saved = await ref
-        .read(recordMatchViewModelProvider(groupId).notifier)
+        .read(recordMatchViewModelProvider(_key).notifier)
         .save();
-    if (saved && context.mounted) context.go('/groups/$groupId/session');
+    if (!saved || !context.mounted) return;
+    context.go(
+      matchId == null
+          ? '/groups/$groupId/session'
+          : '/groups/$groupId/session/matches/$matchId',
+    );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Kept loaded so saving can read the open session.
+    final editing = matchId != null;
+    // Kept loaded so saving can read the open session, or the saved match.
     final session = ref.watch(openSessionProvider(groupId));
-    final match = ref.watch(recordMatchViewModelProvider(groupId));
-    final viewModel = ref.read(recordMatchViewModelProvider(groupId).notifier);
-    final message = session.hasValue && session.value == null
+    final matches = ref.watch(matchesProvider(groupId));
+    final match = ref.watch(recordMatchViewModelProvider(_key));
+    final viewModel = ref.read(recordMatchViewModelProvider(_key).notifier);
+    final message = editing
+        ? (matches.hasValue && match == null ? 'This match was deleted.' : null)
+        : session.hasValue && session.value == null
         ? 'The session has ended.'
         : match == null
         ? 'Make teams first.'
         : null;
+    if (message == null && match == null) {
+      return Scaffold(appBar: AppBar(), body: const Loading());
+    }
     return Scaffold(
-      appBar: AppBar(title: const Text('Record match')),
+      appBar: AppBar(title: Text(editing ? 'Edit score' : 'Record match')),
       body: message != null
           ? Center(
               child: Text(
@@ -58,7 +75,13 @@ class RecordMatchScreen extends ConsumerWidget {
                       onPressed: match.canSave
                           ? () => _save(context, ref)
                           : null,
-                      child: Text(match.saving ? 'Saving…' : 'Save match'),
+                      child: Text(
+                        match.saving
+                            ? 'Saving…'
+                            : editing
+                            ? 'Save changes'
+                            : 'Save match',
+                      ),
                     ),
                   ],
                 ),
@@ -103,7 +126,7 @@ class _Form extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
-                _TeamNames(nameA: match.nameA, nameB: match.nameB),
+                _TeamHeader(playersA: match.playersA, playersB: match.playersB),
                 for (final (index, _) in match.sets.indexed) ...[
                   if (index > 0) const Divider(indent: 12, endIndent: 12),
                   _SetRow(index: index, match: match, viewModel: viewModel),
@@ -125,27 +148,37 @@ class _Form extends StatelessWidget {
   }
 }
 
-class _TeamNames extends StatelessWidget {
-  const _TeamNames({required this.nameA, required this.nameB});
+/// Each team's players, one per line, above the score columns.
+class _TeamHeader extends StatelessWidget {
+  const _TeamHeader({required this.playersA, required this.playersB});
 
-  final String nameA;
-  final String nameB;
+  final List<String> playersA;
+  final List<String> playersB;
 
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: AppColors.text, fontWeight: FontWeight.w700);
-    Widget name(String text) => Expanded(
-      child: Text(
-        text,
-        style: style,
-        textAlign: TextAlign.center,
-        overflow: TextOverflow.ellipsis,
+    Widget team(List<String> players) => Expanded(
+      child: Column(
+        children: [
+          for (final name in players)
+            Text(
+              name,
+              style: style,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+        ],
       ),
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(56, 10, 44, 4),
-      child: Row(children: [name(nameA), name(nameB)]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [team(playersA), team(playersB)],
+      ),
     );
   }
 }

@@ -31,8 +31,16 @@ service cloud.firestore {
       return /databases/$(database)/documents/invites/$(code);
     }
 
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
     function memberPath(gid, uid) {
       return /databases/$(database)/documents/groups/$(gid)/members/$(uid);
+    }
+
+    function sessionPath(gid, sid) {
+      return /databases/$(database)/documents/groups/$(gid)/sessions/$(sid);
     }
 
     function isAdmin(gid) {
@@ -50,6 +58,15 @@ service cloud.firestore {
 
     function validCode(code) {
       return code is string && code.matches('^[A-HJ-NP-Z]{6}$');
+    }
+
+    // An update that changes only these fields.
+    function changesOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function validTarget(target) {
+      return target in [7, 11, 15, 21];
     }
 
     function validUser(data) {
@@ -82,7 +99,7 @@ service cloud.firestore {
 
     // Only adminId changes, and the new admin is a member after the write.
     function validHandOff(gid) {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminId'])
+      return changesOnly(['adminId'])
           && request.resource.data.adminId is string
           && existsAfter(memberPath(gid, request.resource.data.adminId));
     }
@@ -93,6 +110,30 @@ service cloud.firestore {
       return isSelf(uid)
           && (!existsAfter(groupPath(gid))
               || getAfter(groupPath(gid)).data.adminId != uid);
+    }
+
+    // A member's name is their saved name, or "Unknown" when none was saved.
+    function isOwnName(name) {
+      let user = userPath(request.auth.uid);
+      return exists(user) ? get(user).data.name == name : name == 'Unknown';
+    }
+
+    // Knowing the group's code is what lets someone join it.
+    function validNewMember(gid, uid, data) {
+      let group = getAfter(groupPath(gid)).data;
+      return data.keys().hasOnly(['uid', 'name', 'groupName', 'joinedAt', 'code'])
+          && data.uid == uid
+          && validName(data.name)
+          && isOwnName(data.name)
+          && data.groupName == group.name
+          && data.code == group.inviteCode
+          && data.joinedAt == request.time;
+    }
+
+    // The app saves users/{uid} first, so the new name is already the saved
+    // name.
+    function validRename(data) {
+      return changesOnly(['name']) && validName(data.name) && isOwnName(data.name);
     }
 
     // Starting a session checks in only the starter.
@@ -172,7 +213,6 @@ service cloud.firestore {
 
     // Any member records a match into the group's open session.
     function validNewMatch(gid, data) {
-      let session = /databases/$(database)/documents/groups/$(gid)/sessions/$(data.sessionId);
       return data.keys().hasOnly(['sessionId', 'type', 'teamA', 'teamB',
               'names', 'target', 'sets', 'recordedBy', 'createdAt', 'stakeId'])
           && data.recordedBy == request.auth.uid
@@ -180,8 +220,8 @@ service cloud.firestore {
           && data.stakeId == null
           // An id, not a path that could point somewhere else.
           && data.sessionId is string && data.sessionId.matches('^[A-Za-z0-9]{1,40}$')
-          && get(session).data.open == true
-          && data.target in [7, 11, 15, 21]
+          && get(sessionPath(gid, data.sessionId)).data.open == true
+          && validTarget(data.target)
           && validSets(data.sets, data.target)
           && validPlayers(gid, data);
     }
@@ -197,27 +237,9 @@ service cloud.firestore {
     // An edit changes only the score, and the new score is still valid.
     function validScoreEdit() {
       let after = request.resource.data;
-      return after.diff(resource.data).affectedKeys().hasOnly(['target', 'sets'])
-          && after.target in [7, 11, 15, 21]
+      return changesOnly(['target', 'sets'])
+          && validTarget(after.target)
           && validSets(after.sets, after.target);
-    }
-
-    // A member's name is their saved name, or "Unknown" when none was saved.
-    function isOwnName(name) {
-      let user = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(user) ? get(user).data.name == name : name == 'Unknown';
-    }
-
-    // Knowing the group's code is what lets someone join it.
-    function validNewMember(gid, uid, data) {
-      let group = getAfter(groupPath(gid)).data;
-      return data.keys().hasOnly(['uid', 'name', 'groupName', 'joinedAt', 'code'])
-          && data.uid == uid
-          && validName(data.name)
-          && isOwnName(data.name)
-          && data.groupName == group.name
-          && data.code == group.inviteCode
-          && data.joinedAt == request.time;
     }
 
     // Any player may see another player's name; nobody can list all users.
@@ -250,12 +272,7 @@ service cloud.firestore {
         allow get: if isMember(gid) || isSelf(uid);
         allow list: if isMember(gid);
         allow create: if isSelf(uid) && validNewMember(gid, uid, request.resource.data);
-        // Renaming: the app saves users/{uid} first, so the new name must
-        // already be your saved name.
-        allow update: if isSelf(uid)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
-            && validName(request.resource.data.name)
-            && isOwnName(request.resource.data.name);
+        allow update: if isSelf(uid) && validRename(request.resource.data);
         allow delete: if canLeave(gid, uid)
             || (isAdmin(gid) && uid != request.auth.uid);
       }

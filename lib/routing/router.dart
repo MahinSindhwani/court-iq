@@ -45,22 +45,7 @@ final router = GoRouter(
                 ),
               ],
             ),
-            GoRoute(
-              path: 'matches/:mid',
-              builder: (context, state) => MatchResultScreen(
-                groupId: state.pathParameters['gid']!,
-                matchId: state.pathParameters['mid']!,
-              ),
-              routes: [
-                GoRoute(
-                  path: 'edit',
-                  builder: (context, state) => RecordMatchScreen(
-                    groupId: state.pathParameters['gid']!,
-                    matchId: state.pathParameters['mid']!,
-                  ),
-                ),
-              ],
-            ),
+            _matchRoutes((gid, _) => '/groups/$gid/session'),
           ],
         ),
         GoRoute(
@@ -76,6 +61,12 @@ final router = GoRouter(
                 groupId: state.pathParameters['gid']!,
                 uid: state.pathParameters['uid']!,
               ),
+              routes: [
+                _matchRoutes(
+                  (gid, state) =>
+                      '/groups/$gid/leaderboard/players/${state.pathParameters['uid']}',
+                ),
+              ],
             ),
           ],
         ),
@@ -83,8 +74,31 @@ final router = GoRouter(
           path: ':gid/profile',
           builder: (context, state) =>
               ProfileScreen(groupId: state.pathParameters['gid']!),
+          routes: [_matchRoutes((gid, _) => '/groups/$gid/profile')],
         ),
       ],
     ),
   ],
 );
+
+/// A match's result and its score edit, under the screen it was opened from
+/// (Session or a profile), so Done and Back return there.
+GoRoute _matchRoutes(String Function(String gid, GoRouterState state) from) =>
+    GoRoute(
+      path: 'matches/:mid',
+      builder: (context, state) => MatchResultScreen(
+        groupId: state.pathParameters['gid']!,
+        matchId: state.pathParameters['mid']!,
+        from: from(state.pathParameters['gid']!, state),
+      ),
+      routes: [
+        GoRoute(
+          path: 'edit',
+          builder: (context, state) => RecordMatchScreen(
+            groupId: state.pathParameters['gid']!,
+            matchId: state.pathParameters['mid']!,
+            from: from(state.pathParameters['gid']!, state),
+          ),
+        ),
+      ],
+    );

@@ -9,12 +9,19 @@ import '../../core/theme.dart';
 import '../../session/view_models/session_view_model.dart';
 import '../view_models/record_match_view_model.dart';
 
-/// Records a new match, or edits the score of match [matchId].
+/// Records a new match, or edits the score of match [matchId], opened from
+/// the screen at [from].
 class RecordMatchScreen extends ConsumerWidget {
-  const RecordMatchScreen({super.key, required this.groupId, this.matchId});
+  const RecordMatchScreen({
+    super.key,
+    required this.groupId,
+    this.matchId,
+    this.from,
+  });
 
   final String groupId;
   final String? matchId;
+  final String? from;
 
   RecordKey get _key => (groupId: groupId, matchId: matchId);
 
@@ -24,9 +31,7 @@ class RecordMatchScreen extends ConsumerWidget {
         .save();
     if (!saved || !context.mounted) return;
     context.go(
-      matchId == null
-          ? '/groups/$groupId/session'
-          : '/groups/$groupId/session/matches/$matchId',
+      matchId == null ? '/groups/$groupId/session' : '$from/matches/$matchId',
     );
   }
 

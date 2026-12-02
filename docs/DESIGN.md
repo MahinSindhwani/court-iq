@@ -178,7 +178,8 @@ Shared pieces (in `lib/ui/core/`):
 - `PlayerAvatar`: initials in a tinted circle, colour picked from the name.
 - `RankBadge`: the pills above.
 - `DeltaChip`: `+9` in green or `−9` in coral.
-- `GroupNavBar`: Session · Ranks · Profile, the selected tab in a green pill.
+- `GroupNavBar`: Session · Leaderboard · Profile, the selected tab in a green pill. Profile is always your own; another player's profile opens from the Leaderboard with that tab still selected.
+- `GroupTitle`: each tab's header is its name with the group's name in small text underneath.
 - Team cards face each other around a dark "VS" circle; the player picked for a swap gets a green outline.
 - Scores use large +/− steppers; an invalid set turns coral with a one-line reason and Save stays disabled.
 - Unranked players show a progress bar to 5 games; inactive players are greyed out.

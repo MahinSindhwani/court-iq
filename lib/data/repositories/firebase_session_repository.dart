@@ -57,21 +57,25 @@ class FirebaseSessionRepository implements SessionRepository {
       );
     } catch (_) {
       throw const SessionException(
-        "Couldn't start the session. Someone may have just started one.",
+        "Couldn't start the session. Please try again.",
       );
     }
   }
 
+  // Clears the group's pointer only when it points at this session; a
+  // session opened before the pointer existed ends on its own.
   @override
-  Future<void> endSession(String groupId, String sessionId) => _guard(
-    () => _service.writeBatch(
+  Future<void> endSession(String groupId, String sessionId) => _guard(() async {
+    final group = await _service.getDocument('groups/$groupId');
+    await _service.writeBatch(
       update: {
         '${_sessions(groupId)}/$sessionId': {'open': false, 'endedAt': null},
-        'groups/$groupId': {'openSessionId': null},
+        if (group?['openSessionId'] == sessionId)
+          'groups/$groupId': {'openSessionId': null},
       },
       serverTime: ['endedAt'],
-    ),
-  );
+    );
+  });
 
   @override
   Future<void> checkIn(String groupId, String sessionId, String uid) => _guard(

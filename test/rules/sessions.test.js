@@ -199,6 +199,22 @@ describe('groups/{gid}/sessions/{sid}', () => {
   test("the group's open session cannot be cleared while it is still open", () =>
     assertFails(updateDoc(doc(as('dev'), 'groups/g1'), { openSessionId: null })));
 
+  test('nothing but starting a session can set the open session', async () => {
+    await endS1();
+    await assertFails(updateDoc(doc(as('dev'), 'groups/g1'), { openSessionId: null }));
+  });
+
+  // A session opened before the group had a pointer, while the group points
+  // at a newer one.
+  test('an older open session can still be ended on its own', async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, 'groups/g1/sessions/s2'), newSession('dev', { startedAt: Timestamp.now() }));
+      await updateDoc(doc(db, 'groups/g1'), { openSessionId: 's2' });
+    });
+    await assertSucceeds(end('dev', { withPointer: false }));
+  });
+
   test('ending cannot set its own time', () =>
     assertFails(end('dev', { endedAt: Timestamp.now() })));
 

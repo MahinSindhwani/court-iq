@@ -113,16 +113,15 @@ service cloud.firestore {
 
     // The pointer moves only together with its session: from none to a
     // session started in the same batch, or back to none when the session it
-    // points at ends in the same batch.
+    // points at ends in the same batch. Nothing else can change it.
     function validPointerMove(gid) {
       let before = openSessionOf(resource.data);
       let after = openSessionOf(request.resource.data);
       return changesOnly(['openSessionId'])
           && (before == null
-              ? after == null
-                  || (validId(after)
-                      && !exists(sessionPath(gid, after))
-                      && getAfter(sessionPath(gid, after)).data.open == true)
+              ? validId(after)
+                  && !exists(sessionPath(gid, after))
+                  && getAfter(sessionPath(gid, after)).data.open == true
               : after == null
                   && getAfter(sessionPath(gid, before)).data.open == false);
     }
@@ -183,9 +182,10 @@ service cloud.firestore {
     }
 
     // An open session changes one player at a time, and only members can be
-    // added. Closing it stamps the server time and clears the group's open
-    // session in the same batch; a closed session never changes.
-    function validSessionUpdate(gid) {
+    // added. Closing it stamps the server time, and the group must not point
+    // at it afterwards (the same batch clears the pointer); a closed session
+    // never changes.
+    function validSessionUpdate(gid, sid) {
       let before = resource.data;
       let after = request.resource.data;
       let added = after.checkedIn.removeAll(before.checkedIn);
@@ -201,7 +201,7 @@ service cloud.firestore {
           && (added.size() == 0 || exists(memberPath(gid, added[0])))
           && ((after.open == true && after.endedAt == null)
               || (after.open == false && after.endedAt == request.time
-                  && openSessionOf(getAfter(groupPath(gid)).data) == null));
+                  && openSessionOf(getAfter(groupPath(gid)).data) != sid));
     }
 
     // The winner reaches the target and leads by 2. From target - 1 all the
@@ -321,7 +321,7 @@ service cloud.firestore {
         allow read: if isMember(gid);
         allow create: if isMember(gid)
             && validNewSession(gid, sid, request.resource.data);
-        allow update: if isMember(gid) && validSessionUpdate(gid);
+        allow update: if isMember(gid) && validSessionUpdate(gid, sid);
         // Only in the batch that deletes the whole group.
         allow delete: if isAdmin(gid) && !existsAfter(groupPath(gid));
       }

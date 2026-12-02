@@ -5,7 +5,7 @@ import '../ui/groups/widgets/group_settings_screen.dart';
 import '../ui/groups/widgets/my_groups_screen.dart';
 import '../ui/match/widgets/match_result_screen.dart';
 import '../ui/profile/widgets/profile_screen.dart';
-import '../ui/ranks/widgets/ranks_screen.dart';
+import '../ui/ranks/widgets/leaderboard_screen.dart';
 import '../ui/record/widgets/record_match_screen.dart';
 import '../ui/session/widgets/session_screen.dart';
 import '../ui/teams/widgets/team_maker_screen.dart';
@@ -66,7 +66,7 @@ final router = GoRouter(
         GoRoute(
           path: ':gid/leaderboard',
           builder: (context, state) =>
-              RanksScreen(groupId: state.pathParameters['gid']!),
+              LeaderboardScreen(groupId: state.pathParameters['gid']!),
           routes: [
             // Another player's profile, under the leaderboard so its tab
             // stays selected and Back returns to it.

@@ -21,13 +21,13 @@ enum Fairness { balanced, uneven, cooked }
 typedef Split = ({List<String> teamA, List<String> teamB, double gap});
 
 /// The players for the next match, in order: whoever sat out the last match,
-/// then whoever has played the fewest matches tonight, then at random.
+/// then whoever has played the fewest matches today, then at random.
 List<String> pickPlayers(
   List<String> available,
   int count,
   Random random, {
   Set<String> satOutLast = const {},
-  Map<String, int> matchesTonight = const {},
+  Map<String, int> matchesToday = const {},
 }) {
   final order = [...available]..shuffle(random);
   // The shuffled position breaks ties, since List.sort is not stable.
@@ -36,7 +36,7 @@ List<String> pickPlayers(
   order.sort((a, b) {
     final bySatOut = satOut(a) - satOut(b);
     if (bySatOut != 0) return bySatOut;
-    final byMatches = (matchesTonight[a] ?? 0) - (matchesTonight[b] ?? 0);
+    final byMatches = (matchesToday[a] ?? 0) - (matchesToday[b] ?? 0);
     if (byMatches != 0) return byMatches;
     return position[a]! - position[b]!;
   });
@@ -117,7 +117,7 @@ class TeamMaker {
     required this.names,
     required this.ratingsByMode,
     this.satOutLast = const {},
-    this.matchesTonight = const {},
+    this.matchesToday = const {},
     this.selected,
   });
 
@@ -139,9 +139,9 @@ class TeamMaker {
   final Map<MatchType, Map<String, double>> ratingsByMode;
   Map<String, double> get ratings => ratingsByMode[type] ?? const {};
 
-  /// Rotation: who sat out the last match, and matches played tonight.
+  /// Rotation: who sat out the last match, and matches played today.
   final Set<String> satOutLast;
-  final Map<String, int> matchesTonight;
+  final Map<String, int> matchesToday;
   final String? selected;
 
   bool get enough => available.length >= MatchType.singles.players;
@@ -189,7 +189,7 @@ class TeamMaker {
     names: names,
     ratingsByMode: ratingsByMode,
     satOutLast: satOutLast,
-    matchesTonight: matchesTonight,
+    matchesToday: matchesToday,
     selected: selected == null ? this.selected : selected(),
   );
 }
@@ -222,7 +222,7 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
       for (final player in view.players)
         if (!player.onBreak) player.uid,
     ];
-    final last = view.tonight.lastOrNull;
+    final last = view.today.lastOrNull;
     return _make(
       type: suggestedType(available.length),
       available: available,
@@ -243,11 +243,9 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
           for (final uid in available)
             if (!last.players.contains(uid)) uid,
       },
-      matchesTonight: {
+      matchesToday: {
         for (final uid in available)
-          uid: view.tonight
-              .where((match) => match.players.contains(uid))
-              .length,
+          uid: view.today.where((match) => match.players.contains(uid)).length,
       },
     );
   }
@@ -262,7 +260,7 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
 
   static String? _lineup(SessionView? view) => view == null
       ? null
-      : '${view.tonight.length};'
+      : '${view.today.length};'
             '${view.players.map((p) => '${p.uid}:${p.name}:${p.onBreak}').join(',')}';
 
   TeamMaker _make({
@@ -272,7 +270,7 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
     required Map<String, String> names,
     required Map<MatchType, Map<String, double>> ratingsByMode,
     Set<String> satOutLast = const {},
-    Map<String, int> matchesTonight = const {},
+    Map<String, int> matchesToday = const {},
   }) {
     final empty = TeamMaker(
       type: type,
@@ -284,7 +282,7 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
       names: names,
       ratingsByMode: ratingsByMode,
       satOutLast: satOutLast,
-      matchesTonight: matchesTonight,
+      matchesToday: matchesToday,
     );
     if (!empty.enough) return empty;
     final playing = pickPlayers(
@@ -292,7 +290,7 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
       type.players,
       _random,
       satOutLast: satOutLast,
-      matchesTonight: matchesTonight,
+      matchesToday: matchesToday,
     );
     final split = pickSplit(fairSplits(playing, empty.ratings), _random);
     return empty.copyWith(
@@ -315,7 +313,7 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
       names: teams.names,
       ratingsByMode: teams.ratingsByMode,
       satOutLast: teams.satOutLast,
-      matchesTonight: teams.matchesTonight,
+      matchesToday: teams.matchesToday,
     );
   }
 

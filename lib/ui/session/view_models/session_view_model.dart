@@ -56,27 +56,36 @@ class SessionPlayer {
   final String checkOutAction;
 }
 
-/// One of tonight's matches, ready to show.
+/// One of today's matches, ready to show.
+/// One match, ready for the scoreboard: each team with its points per set.
 class MatchLine {
   const MatchLine({
     required this.id,
-    required this.teams,
-    required this.result,
-    required this.draw,
-    required this.sets,
+    required this.top,
+    required this.bottom,
+    required this.topScores,
+    required this.bottomScores,
+    required this.topWon,
+    required this.bottomWon,
+    this.change,
   });
 
   final String id;
 
-  /// "Priya + Dev vs Mahin + Arjun"
-  final String teams;
+  /// "Priya S. + Dev K."
+  final String top;
+  final String bottom;
 
-  /// "Priya + Dev won" or "Draw"
-  final String result;
-  final bool draw;
+  /// One entry per set, like ["21", "19"].
+  final List<String> topScores;
+  final List<String> bottomScores;
 
-  /// Each set's points, "21–17 · 19–21 · 21–15".
-  final String sets;
+  /// Both false for a draw.
+  final bool topWon;
+  final bool bottomWon;
+
+  /// A player's rating change, on their profile.
+  final int? change;
 }
 
 class Friend {
@@ -91,7 +100,7 @@ class SessionView {
   const SessionView({
     required this.isOpen,
     required this.sessionId,
-    required this.tonight,
+    required this.today,
     required this.matchLines,
     required this.status,
     required this.players,
@@ -103,8 +112,8 @@ class SessionView {
   final bool isOpen;
   final String sessionId;
 
-  /// Tonight's matches, oldest first, for the team maker's rotation.
-  final List<Match> tonight;
+  /// Today's matches, oldest first, for the team maker's rotation.
+  final List<Match> today;
   final List<MatchLine> matchLines;
   final String status;
   final List<SessionPlayer> players;
@@ -142,7 +151,7 @@ SessionView sessionView(
     return const SessionView(
       isOpen: false,
       sessionId: '',
-      tonight: [],
+      today: [],
       matchLines: [],
       status: '',
       players: [],
@@ -172,15 +181,15 @@ SessionView sessionView(
       if (!session.checkedIn.contains(member.uid))
         Friend(uid: member.uid, name: member.name),
   ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-  final tonight = [
+  final today = [
     for (final match in matches)
       if (match.sessionId == session.id) match,
   ];
   return SessionView(
     isOpen: true,
     sessionId: session.id,
-    tonight: tonight,
-    matchLines: [for (final match in tonight) _matchLine(match, names)],
+    today: today,
+    matchLines: [for (final match in today) matchLine(match, names)],
     status: '${formatDay(session.startedAt)} · ${players.length} checked in',
     players: players,
     friends: friends,
@@ -210,20 +219,27 @@ Map<String, String> shortNames(Map<String, String> names) =>
 String teamName(List<String> uids, Map<String, String> names) =>
     uids.map((uid) => names[uid] ?? 'Unknown').join(' + ');
 
-MatchLine _matchLine(Match match, Map<String, String> names) {
+/// Team A on top, unless [onTop] (a profile's player) is on team B.
+MatchLine matchLine(
+  Match match,
+  Map<String, String> names, {
+  String? onTop,
+  int? change,
+}) {
   final short = shortNames(matchNames(match, names));
-  String team(List<String> uids) => teamName(uids, short);
   final result = matchResult(match.sets);
+  final aOnTop = onTop == null || match.teamA.contains(onTop);
+  final scoresA = [for (final set in match.sets) '${set.a}'];
+  final scoresB = [for (final set in match.sets) '${set.b}'];
   return MatchLine(
     id: match.id,
-    teams: '${team(match.teamA)} vs ${team(match.teamB)}',
-    result: switch (result) {
-      MatchResult.teamA => '${team(match.teamA)} won',
-      MatchResult.teamB => '${team(match.teamB)} won',
-      MatchResult.draw => 'Draw',
-    },
-    draw: result == MatchResult.draw,
-    sets: match.sets.map((set) => '${set.a}–${set.b}').join(' · '),
+    top: teamName(aOnTop ? match.teamA : match.teamB, short),
+    bottom: teamName(aOnTop ? match.teamB : match.teamA, short),
+    topScores: aOnTop ? scoresA : scoresB,
+    bottomScores: aOnTop ? scoresB : scoresA,
+    topWon: result == (aOnTop ? MatchResult.teamA : MatchResult.teamB),
+    bottomWon: result == (aOnTop ? MatchResult.teamB : MatchResult.teamA),
+    change: change,
   );
 }
 

@@ -48,7 +48,7 @@ A session is one night at the court. Only one session can be open in a group at 
 One game runs at a time. The app proposes teams, and players can change them.
 
 1. **Mode:** singles (2 players) or doubles (4 players).
-2. **Who plays:** if more players are checked in than the game needs, the player who sat out last match plays first, then whoever has played the fewest games tonight. Nobody sits out twice in a row. Players on a break are skipped.
+2. **Who plays:** if more players are checked in than the game needs, the player who sat out last match plays first, then whoever has played the fewest games today. Nobody sits out twice in a row. Players on a break are skipped.
 3. **Balance:** the app tries every split (3 for doubles) and picks the one with the closest average ratings.
 4. **Mix it up:** if several splits are within 25 rating points of the fairest, it picks one at random, so partners change. This also covers a new group where everyone is at 1000.
 5. **Re-roll or swap:** re-roll picks random teams from everyone available, never the same as the ones shown. The rotation only decides the first suggestion, so a re-roll can bring in anyone. A meter shows how fair the teams are from the gap between the team averages, like "Uneven · 142 Elo-point diff": Balanced up to 50 Elo points, Uneven up to 150, Cooked past that. Players can swap people by hand; ratings still update normally.
@@ -64,7 +64,7 @@ With 3 players the app suggests singles with 1 sitting out; with 5, doubles with
 - If the sets are tied when the players stop (for example 1–1), the match is a draw.
 - Any member can record a match while the session is open, so someone sitting out can keep score.
 - Scores go in with − and + during play, or are typed in at the end.
-- The Session screen lists tonight's matches and the profile lists recent matches. Tapping one opens its result, where the recorder can edit the score or delete it and the admin can delete it.
+- The Session screen lists today's matches and the profile lists recent matches. Tapping one opens its result, where the recorder can edit the score or delete it and the admin can delete it.
 - Whoever recorded a match can fix its score (sets and points per set, not the players) or delete it for 5 minutes. After that, only the admin can delete it, and nobody can edit it.
 - There is no opponent confirmation step. The 5-minute edit window and admin delete cover mistakes.
 
@@ -180,6 +180,7 @@ Shared pieces (in `lib/ui/core/`):
 - `DeltaChip`: `+9` in green or `−9` in coral.
 - `GroupNavBar`: Session · Leaderboard · Profile, the selected tab in a green pill. Profile is always your own; another player's profile opens from the Leaderboard with that tab still selected.
 - `GroupTitle`: each tab's header is its name with the group's name in small text underneath.
+- `MatchScoreboard`: a match as a scoreboard, each team on its own line with its points per set, the winner bold and green. Session lists today's matches with it; a profile lists recent matches with the player's team on top and their rating change.
 - Team cards face each other around a dark "VS" circle; the player picked for a swap gets a green outline.
 - Scores use large +/− steppers; an invalid set turns coral with a one-line reason and Save stays disabled.
 - Unranked players show a progress bar to 5 games; inactive players are greyed out.

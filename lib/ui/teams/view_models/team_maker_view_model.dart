@@ -343,12 +343,16 @@ class TeamMakerViewModel extends Notifier<TeamMaker?> {
     }
   }
 
-  /// The first tap selects a player; tapping another swaps the two.
+  /// The first tap selects a player; tapping another swaps the two. Two
+  /// players sitting out can't swap, so tapping the second moves the
+  /// selection to them.
   void tap(String uid) {
     final teams = state;
     if (teams == null) return;
     final selected = teams.selected;
-    if (selected == null || selected == uid) {
+    final bothOut =
+        teams.sittingOut.contains(selected) && teams.sittingOut.contains(uid);
+    if (selected == null || selected == uid || bothOut) {
       state = teams.copyWith(selected: () => selected == uid ? null : uid);
       return;
     }

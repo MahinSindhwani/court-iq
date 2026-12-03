@@ -123,10 +123,21 @@ class _Teams extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final uid in teams.sittingOut)
+                // Selected like a team player: green border, light green fill.
                 ChoiceChip(
                   label: Text(teams.name(uid)),
                   selected: teams.selected == uid,
                   showCheckmark: false,
+                  selectedColor: AppColors.greenTint,
+                  labelStyle: TextStyle(
+                    color: teams.selected == uid
+                        ? AppColors.green
+                        : AppColors.text,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  side: teams.selected == uid
+                      ? const BorderSide(color: AppColors.green, width: 2)
+                      : null,
                   onSelected: (_) => viewModel.tap(uid),
                 ),
               for (final name in teams.onBreak)
@@ -291,7 +302,7 @@ class _BalanceBar extends StatelessWidget {
       Fairness.uneven => (
         AppColors.coralTint,
         AppColors.coralText,
-        Icons.balance,
+        Icons.warning_amber_rounded,
       ),
       Fairness.cooked => (
         AppColors.coral,

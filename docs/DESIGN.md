@@ -30,7 +30,7 @@ When the admin leaves, the member who joined earliest becomes admin. When the la
 - A name is 1–30 characters and can be changed later from your own profile; the change shows in every group.
 - A person can be in many groups. Ratings, ranks and stakes are separate in each group.
 - The person who creates a group becomes its admin. Others join with a 6-letter invite code (capital letters without I and O). The code has a copy button.
-- My groups shows each group's name, player count and an Admin tag, and "A session is in progress" while a session is open.
+- My groups greets you by first name ("Hi, Mahin"). Each group's card shows its name, an Admin tag, up to 4 member avatars ("+1" for the rest) and the player count; a live session adds a green "Session live · 4 checked in · Open" strip, otherwise the card says when the group last played. With no groups it says "No groups yet" and "Create a group, or join one with a code from a friend."
 - When a player leaves or is removed, their past matches stay, so nobody else's rating changes. They are hidden from the leaderboard and appear only as a name in old matches.
 
 ## Sessions
@@ -51,7 +51,7 @@ One game runs at a time. The app proposes teams, and players can change them.
 2. **Who plays:** if more players are checked in than the game needs, the player who sat out last match plays first, then whoever has played the fewest games today. Nobody sits out twice in a row. Players on a break are skipped.
 3. **Balance:** the app tries every split (3 for doubles) and picks the one with the closest average ratings.
 4. **Mix it up:** if several splits are within 25 rating points of the fairest, it picks one at random, so partners change. This also covers a new group where everyone is at 1000.
-5. **Re-roll or swap:** re-roll picks random teams from everyone available, never the same as the ones shown. The rotation only decides the first suggestion, so a re-roll can bring in anyone. A meter shows how fair the teams are from the gap between the team averages, like "Uneven · 142 Elo-point diff": Balanced up to 50 Elo points, Uneven up to 150, Cooked past that. Players can swap people by hand; ratings still update normally.
+5. **Re-roll or swap:** re-roll picks random teams from everyone available, never the same as the ones shown. The rotation only decides the first suggestion, so a re-roll can bring in anyone. A meter shows how fair the teams are from the gap between the team averages, like "Uneven · 142 Elo-point diff": Balanced up to 50 Elo points (level scale, green), Uneven up to 150 (warning triangle, coral tint), Cooked past that (fire, solid coral). Players can swap people by hand: tap one player, then another to swap them. Two players sitting out can't swap, so tapping the second moves the selection. Ratings still update normally.
 
 With 3 players the app suggests singles with 1 sitting out; with 5, doubles with 1 sitting out. There is no 2 vs 1.
 
@@ -184,4 +184,4 @@ Shared pieces (in `lib/ui/core/`):
 - Team cards face each other around a dark "VS" circle; the player picked for a swap gets a green outline.
 - Scores use large +/− steppers; an invalid set turns coral with a one-line reason and Save stays disabled.
 - Unranked players show a progress bar to 5 games; inactive players are greyed out.
-- App icon: a shuttlecock on court green. App label: Court IQ.
+- App icon: an Android adaptive icon, a large white shuttle on a full court-green background, so it fills the launcher's shape. App label: Court IQ.

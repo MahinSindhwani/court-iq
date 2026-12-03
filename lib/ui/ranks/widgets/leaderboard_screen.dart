@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../domain/models/match_type.dart';
-import '../../auth/view_models/auth_state_view_model.dart';
 import '../../core/error_message.dart';
 import '../../core/group_nav_bar.dart';
 import '../../core/group_title.dart';
@@ -24,15 +23,11 @@ class LeaderboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final boardAsync = ref.watch(leaderboardProvider(groupId));
     final mode = ref.watch(ratingModeProvider);
-    final me = ref.watch(authStateProvider).value?.uid ?? '';
     final name = ref.watch(groupProvider(groupId)).value?.name ?? '';
-    // Your own row opens the Profile tab; anyone else's opens under the
-    // leaderboard.
-    void open(String uid) => context.go(
-      uid == me
-          ? '/groups/$groupId/profile'
-          : '/groups/$groupId/leaderboard/players/$uid',
-    );
+    // Everyone's row, yours too, opens under the leaderboard, so its tab
+    // stays selected and Back returns here.
+    void open(String uid) =>
+        context.go('/groups/$groupId/leaderboard/players/$uid');
     return Scaffold(
       appBar: AppBar(
         title: GroupTitle(title: 'Leaderboard', groupName: name),

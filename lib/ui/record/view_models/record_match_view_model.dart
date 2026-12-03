@@ -112,6 +112,10 @@ class RecordMatch {
     };
   }
 
+  /// The finished sets are level, shown with the draw icon.
+  bool get allSquare =>
+      _finished.isNotEmpty && matchResult(_finished) == MatchResult.draw;
+
   /// "Sets won 1–2 · tied sets is a draw"
   String get setsWon {
     final wonA = _finished.where((set) => set.a > set.b).length;

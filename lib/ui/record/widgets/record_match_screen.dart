@@ -147,7 +147,11 @@ class _Form extends StatelessWidget {
           label: const Text('Add set'),
         ),
         const SizedBox(height: 12),
-        _Summary(title: match.summary, subtitle: match.setsWon),
+        _Summary(
+          title: match.summary,
+          subtitle: match.setsWon,
+          draw: match.allSquare,
+        ),
       ],
     );
   }
@@ -409,10 +413,17 @@ class _ScoreFieldState extends State<_ScoreField> {
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({required this.title, required this.subtitle});
+  const _Summary({
+    required this.title,
+    required this.subtitle,
+    required this.draw,
+  });
 
   final String title;
   final String subtitle;
+
+  /// A level score: the draw icon on grey, as on Match result.
+  final bool draw;
 
   @override
   Widget build(BuildContext context) {
@@ -427,12 +438,12 @@ class _Summary extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.greenTint,
+                color: draw ? AppColors.track : AppColors.greenTint,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
-                Icons.emoji_events_outlined,
-                color: AppColors.green,
+              child: Icon(
+                draw ? Icons.handshake_outlined : Icons.emoji_events_outlined,
+                color: draw ? AppColors.textSecondary : AppColors.green,
                 size: 20,
               ),
             ),

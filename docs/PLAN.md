@@ -35,7 +35,7 @@ MatchResult    enum: teamA, teamB, draw          // derived from sets
 Rank           enum with label and minimum rating
 PlayerRating   uid, rating, matches, wins, draws, losses, history, unranked, inactive, streak
 RatingPoint    matchId, rating, change
-Stake          id, sessionId, item, teamA, teamB, acceptedBy, createdBy, createdAt, paid, matchId?, doubledFrom?
+Stake          id, sessionId, item, teamA, teamB, acceptedBy, createdBy, createdAt?, paid, matchId?
 ```
 
 `names` keeps each player's name on the match, so a player who left still shows up. Screens prefer the current member name.
@@ -59,7 +59,7 @@ Each slice is one GitHub issue and one branch: a flow a user can see, from the s
 | #13 Profile | Profile (9) | `ProfileViewModel` | `AuthRepository.updateName`, `GroupRepository.updateMemberName` | none new | chart matches; rename shows in every group |
 | #15 Head-to-head | Head-to-head | `HeadToHeadViewModel` | none new | `headToHead` | records match the matches |
 | #16 Win streaks | Leaderboard, Profile | `ratingsProvider` | none new | streak bonus | the flame shows at 3 wins |
-| #17 Stakes | Stakes (10), parts of 5 and 7 | `StakesViewModel` | `StakeRepository`: `watchStakes`, `proposeStake`, `acceptStake`, `markPaid`, `doubleOrNothing` | stake status from a match | a loser cannot mark paid |
+| #17 Stakes | Stakes (10), parts of Team maker, 6 and 7 | `StakeViewModel` | `StakeRepository`: `watchStakes`, `addStake`, `removeStake`, `markPaid` | `stakeStatus`, `stakesView` | a loser cannot mark paid |
 
 ## Data model
 
@@ -71,7 +71,7 @@ Each slice is one GitHub issue and one branch: a flow a user can see, from the s
 | `groups/{gid}/members/{uid}` | `uid` (string), `name` (string, 1–30), `groupName` (string), `joinedAt` (timestamp), `code` (string) | the user themselves, when creating or joining |
 | `groups/{gid}/sessions/{sid}` | `startedBy` (string), `startedAt` (timestamp), `endedAt` (timestamp or null), `open` (bool), `checkedIn` (list of uids), `onBreak` (list of uids) | any member |
 | `groups/{gid}/matches/{mid}` | `sessionId` (string), `type` (`singles` or `doubles`), `teamA`, `teamB` (lists of 1 or 2 uids), `names` (map uid → name), `target` (7, 11, 15 or 21), `sets` (list of 1–5 maps `{a: int, b: int}`), `recordedBy` (string), `createdAt` (timestamp), `stakeId` (string or null) | any member |
-| `groups/{gid}/stakes/{id}` | `sessionId` (string), `item` (string, 1–40), `teamA`, `teamB` (lists of uids), `acceptedBy` (list of uids), `createdBy` (string), `createdAt` (timestamp), `paid` (bool), `matchId` (string or null), `doubledFrom` (string or null) | a player in the stake |
+| `groups/{gid}/stakes/{id}` | `sessionId` (string), `item` (string, 1–40), `teamA`, `teamB` (lists of uids), `acceptedBy` (list of uids), `createdBy` (string), `createdAt` (timestamp), `paid` (bool), `matchId` (string or null) | a player in the stake |
 
 The invite carries `groupName` because a user who is joining cannot read the group yet. Ratings and stake status are calculated from the match history and never stored. Region: `northamerica-northeast2`.
 
@@ -86,8 +86,8 @@ Roles: **signed in** (any signed-in user), **self** (the uid in the path is your
 | `groups/{gid}` | member | no | signed in; `adminId == uid`, valid name and code, server time; its invite and admin member in the same batch, and the code not taken | admin; only `adminId`, and the new admin is a member. Or member; only `openSessionId`, together with its session: set when a new session starts in the same batch, cleared when that session ends in the same batch | admin; the invite and the admin's member doc are deleted in the same batch |
 | `members/{uid}` | member; or self (to check before joining) | member; and your own docs through the collection-group query | self; `code` and `groupName` match the group (`getAfter`), `name` is your saved name (or "Unknown"), server time | self; only `name`, 1–30, and it must be your saved name | self if not the admin, or the admin when the same batch hands off or deletes the group; the admin for anyone else |
 | `sessions/{sid}` | member | member | member; `startedBy == uid`, `open == true`, `endedAt == null`, server time, `checkedIn == [uid]`; no session open in the group, and the same batch sets the group's `openSessionId` to it | member, while open; only `open`, `endedAt`, `checkedIn`, `onBreak`; one player added at a time and only a member; on a break means checked in; closing stamps the server time and clears the group's `openSessionId` in the same batch | the admin, in the batch that deletes the group |
-| `matches/{mid}` | member | member | member; `recordedBy == uid`, server time, into an open session, a valid match (below); every player a member with their member name in `names` and checked in to the session; `stakeId == null` until stakes | the recorder within 5 minutes of `createdAt`: only `target` and `sets`, still a valid score | admin; or the recorder within 5 minutes of `createdAt` |
-| `stakes/{id}` | member | member | member who is a player in it; `acceptedBy == [uid]`, `paid == false` | a player adds only themselves to `acceptedBy`; or a winner of the linked match sets `paid` and `matchId` | no |
+| `matches/{mid}` | member | member | member; `recordedBy == uid`, server time, into an open session, a valid match (below); every player a member with their member name in `names` and checked in to the session; `stakeId` null, or a stake from this session on exactly these teams with no match yet, which the same batch points at this match | the recorder within 5 minutes of `createdAt`: only `target` and `sets`, still a valid score | admin; or the recorder within 5 minutes of `createdAt` |
+| `stakes/{id}` | member | member | a player in it, in the open session; `createdBy == uid`, server time, `acceptedBy` is every player, `paid == false`, `matchId == null`, item 1–40; teams of 1 or 2 members with nobody on both | member; only `matchId`, once, in the batch that creates that match. Or a winner of its match sets only `paid` to true | its creator before a match is played for it, while the session is open; the admin in the batch that deletes the group |
 
 My groups uses a collection-group query on `members` where `uid == me`; `firestore.indexes.json` holds its index.
 
@@ -189,7 +189,7 @@ Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's la
 /groups/:gid/profile/matches                 Your recent matches
 /groups/:gid/profile/matches/:mid[/edit]     Match result (7) from that list
 /groups/:gid/profile/head-to-head            Your head-to-head (O1)
-/groups/:gid/stakes                      Stakes (10)
+/groups/:gid/profile/stakes                  Stakes (10), your own only
 /groups/:gid/session/settings            Members and settings (11)
 ```
 

@@ -39,7 +39,7 @@ void main() {
       expect(groupId, isNull);
       expect(
         container.read(createJoinViewModelProvider).error.toString(),
-        'Code not found. Check with your admin.',
+        'Code not found. Check it and try again.',
       );
     });
   });

@@ -344,7 +344,7 @@ class _Versus extends StatelessWidget {
       child: const Text(
         'VS',
         style: TextStyle(
-          color: Colors.white,
+          color: AppColors.onFill,
           fontSize: 14,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.5,
@@ -375,7 +375,7 @@ class _BalanceBar extends StatelessWidget {
       ),
       Fairness.cooked => (
         AppColors.coral,
-        Colors.white,
+        AppColors.onFill,
         Icons.local_fire_department,
       ),
     };

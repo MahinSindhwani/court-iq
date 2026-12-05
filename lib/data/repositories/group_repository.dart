@@ -95,7 +95,7 @@ class FakeGroupRepository implements GroupRepository {
   }) async {
     final group = groups.values.where((g) => g.inviteCode == code).firstOrNull;
     if (group == null) {
-      throw const GroupException('Code not found. Check with your admin.');
+      throw const GroupException('Code not found. Check it and try again.');
     }
     if (members[group.id]!.any((member) => member.uid == uid)) {
       throw const GroupException("You're already in this group.");

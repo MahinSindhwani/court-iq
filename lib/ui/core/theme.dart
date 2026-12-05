@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 abstract final class AppColors {
   static const background = Color(0xFFF6F7F4);
   static const card = Color(0xFFFFFFFF);
+
+  /// Text and icons on a green, coral or dark fill.
+  static const onFill = Color(0xFFFFFFFF);
   static const green = Color(0xFF1F6F4A);
   static const greenTint = Color(0xFFDCEFE3);
   static const coral = Color(0xFFE5674B);
@@ -36,7 +39,7 @@ final appTheme = ThemeData(
   scaffoldBackgroundColor: AppColors.background,
   colorScheme: const ColorScheme.light(
     primary: AppColors.green,
-    onPrimary: Colors.white,
+    onPrimary: AppColors.onFill,
     primaryContainer: AppColors.greenTint,
     onPrimaryContainer: AppColors.green,
     secondary: AppColors.green,

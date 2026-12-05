@@ -37,6 +37,17 @@ class RankLine {
   final String label;
 }
 
+/// One day's matches on Recent matches.
+class MatchDay {
+  const MatchDay({required this.label, required this.matches});
+
+  /// "Thu, Nov 26"
+  final String label;
+
+  /// Newest first, the player's team on top.
+  final List<MatchLine> matches;
+}
+
 /// Everything the Profile screen shows for one player in one mode.
 class ProfileView {
   const ProfileView({
@@ -55,7 +66,9 @@ class ProfileView {
     required this.wins,
     required this.draws,
     required this.losses,
-    required this.recent,
+    required this.matchCount,
+    required this.days,
+    required this.empty,
   });
 
   final String name;
@@ -88,11 +101,21 @@ class ProfileView {
   final String draws;
   final String losses;
 
-  /// Newest first, the player's team on top.
-  final List<MatchLine> recent;
+  /// "23", every match in this mode.
+  final String matchCount;
+
+  /// Every match in this mode, newest day first.
+  final List<MatchDay> days;
+
+  /// "No doubles matches yet."
+  final String empty;
 }
 
-const recentMatches = 5;
+/// A profile's path: yours under the Profile tab, anyone else's under the
+/// leaderboard. Its matches and head-to-head open below it.
+String profilePath(String groupId, String? uid) => uid == null
+    ? '/groups/$groupId/profile'
+    : '/groups/$groupId/leaderboard/players/$uid';
 
 /// "+12", "−8" or "0".
 String signed(int change) => switch (change) {
@@ -190,16 +213,39 @@ ProfileView profileView({
     wins: '${rating?.wins ?? 0}',
     draws: '${rating?.draws ?? 0}',
     losses: '${rating?.losses ?? 0}',
-    recent: [
-      for (final point in history.reversed.take(recentMatches))
-        matchLine(
-          byId[point.matchId]!,
-          names,
-          onTop: uid,
-          change: point.change.round(),
-        ),
-    ],
+    matchCount: '${history.length}',
+    days: _days(
+      [
+        for (final point in history.reversed)
+          (byId[point.matchId]!, point.change.round()),
+      ],
+      names,
+      uid,
+    ),
+    empty:
+        'No ${mode == MatchType.singles ? 'singles' : 'doubles'} matches yet.',
   );
+}
+
+/// Groups newest-first matches by the day they were played. A match the
+/// server has not stamped yet was just saved, so it counts as today.
+List<MatchDay> _days(
+  List<(Match, int)> matches,
+  Map<String, String> names,
+  String uid,
+) {
+  final days = <MatchDay>[];
+  for (final (match, change) in matches) {
+    final created = match.createdAt;
+    final label = created == null ? 'Today' : formatDay(created);
+    final line = matchLine(match, names, onTop: uid, change: change);
+    if (days.isNotEmpty && days.last.label == label) {
+      days.last.matches.add(line);
+    } else {
+      days.add(MatchDay(label: label, matches: [line]));
+    }
+  }
+  return days;
 }
 
 typedef ProfileKey = ({String groupId, String uid});

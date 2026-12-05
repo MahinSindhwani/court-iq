@@ -182,10 +182,13 @@ Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's la
 /groups/:gid/session/matches/:mid/edit   Record match (6), editing the score
 /groups/:gid/leaderboard                     Leaderboard (8)      bottom bar
 /groups/:gid/leaderboard/players/:uid        Profile (9) of another player, Leaderboard tab selected
-/groups/:gid/leaderboard/players/:uid/matches/:mid[/edit]   Match result (7) from their profile
+/groups/:gid/leaderboard/players/:uid/matches              Recent matches of another player
+/groups/:gid/leaderboard/players/:uid/matches/:mid[/edit]  Match result (7) from that list
+/groups/:gid/leaderboard/players/:uid/head-to-head         Head-to-head (O1) of another player
 /groups/:gid/profile                         Profile (9), your own   bottom bar
-/groups/:gid/profile/matches/:mid[/edit]     Match result (7) from your profile
-/groups/:gid/profile/head-to-head            Head-to-head (O1)
+/groups/:gid/profile/matches                 Your recent matches
+/groups/:gid/profile/matches/:mid[/edit]     Match result (7) from that list
+/groups/:gid/profile/head-to-head            Your head-to-head (O1)
 /groups/:gid/stakes                      Stakes (10)
 /groups/:gid/session/settings            Members and settings (11)
 ```

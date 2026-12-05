@@ -6,6 +6,9 @@ import '../../../domain/models/match_type.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
 import '../../core/theme.dart';
+import '../../stakes/view_models/stakes_view_model.dart';
+import '../../stakes/widgets/add_stake_sheet.dart';
+import '../../stakes/widgets/stake_tile.dart';
 import '../view_models/team_maker_view_model.dart';
 
 class TeamMakerScreen extends ConsumerWidget {
@@ -17,6 +20,16 @@ class TeamMakerScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final teams = ref.watch(teamMakerViewModelProvider(groupId));
     final viewModel = ref.read(teamMakerViewModelProvider(groupId).notifier);
+    final stake = teams == null || !teams.enough
+        ? null
+        : ref
+              .watch(
+                teamStakeProvider((
+                  groupId: groupId,
+                  teams: teamsKey(teams.teamA, teams.teamB),
+                )),
+              )
+              .value;
     return Scaffold(
       appBar: AppBar(title: const Text('Make teams')),
       body: teams == null
@@ -28,7 +41,27 @@ class TeamMakerScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             )
-          : _Teams(teams: teams, viewModel: viewModel),
+          : _Teams(
+              teams: teams,
+              viewModel: viewModel,
+              stake: stake == null
+                  ? null
+                  : StakeTile(
+                      stake: stake,
+                      trailing: stake.canRemove
+                          ? IconButton(
+                              tooltip: 'Remove stake',
+                              icon: const Icon(Icons.close),
+                              color: AppColors.textSecondary,
+                              onPressed: () => ref
+                                  .read(
+                                    stakeViewModelProvider(groupId).notifier,
+                                  )
+                                  .remove(stake.id),
+                            )
+                          : null,
+                    ),
+            ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -36,10 +69,44 @@ class TeamMakerScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              OutlinedButton.icon(
-                onPressed: teams?.canReroll == true ? viewModel.reroll : null,
-                icon: const Icon(Icons.casino_outlined),
-                label: const Text('Re-roll'),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: teams?.canReroll == true
+                          ? viewModel.reroll
+                          : null,
+                      icon: const Icon(Icons.casino_outlined),
+                      label: const Text('Re-roll'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: teams?.enough == true && stake == null
+                          ? () => showModalBottomSheet<void>(
+                              context: context,
+                              isScrollControlled: true,
+                              showDragHandle: true,
+                              builder: (_) => AddStakeSheet(
+                                groupId: groupId,
+                                teamA: teams!.teamA,
+                                teamB: teams.teamB,
+                                players: everyone([
+                                  for (final uid in [
+                                    ...teams.teamA,
+                                    ...teams.teamB,
+                                  ])
+                                    teams.name(uid),
+                                ]),
+                              ),
+                            )
+                          : null,
+                      icon: const Icon(Icons.redeem),
+                      label: const Text('Stake'),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               FilledButton(
@@ -57,10 +124,11 @@ class TeamMakerScreen extends ConsumerWidget {
 }
 
 class _Teams extends StatelessWidget {
-  const _Teams({required this.teams, required this.viewModel});
+  const _Teams({required this.teams, required this.viewModel, this.stake});
 
   final TeamMaker teams;
   final TeamMakerViewModel viewModel;
+  final Widget? stake;
 
   @override
   Widget build(BuildContext context) {
@@ -114,6 +182,7 @@ class _Teams extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         _BalanceBar(fairness: teams.fairness, text: teams.balance),
+        if (stake != null) ...[const SizedBox(height: 12), stake!],
         const SizedBox(height: 12),
         if (teams.sittingOut.isNotEmpty || teams.onBreak.isNotEmpty) ...[
           Text('Sitting out', style: small),

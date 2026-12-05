@@ -10,6 +10,8 @@ class FirebaseGroupRepository implements GroupRepository {
 
   final FirestoreService _service;
 
+  static const _batchSize = 450;
+
   @override
   Stream<List<Member>> watchMyGroups(String uid) => _service
       .watchCollectionGroup('members', 'uid', uid)
@@ -55,7 +57,7 @@ class FirebaseGroupRepository implements GroupRepository {
   }) => _guard(() async {
     final invite = await _service.getDocument('invites/$code');
     if (invite == null) {
-      throw const GroupException('Code not found. Check with your admin.');
+      throw const GroupException('Code not found. Check it and try again.');
     }
     final groupId = invite['groupId'] as String;
     final memberPath = 'groups/$groupId/members/$uid';
@@ -119,12 +121,22 @@ class FirebaseGroupRepository implements GroupRepository {
     final sessions = await _service.getCollection('groups/$groupId/sessions');
     final matches = await _service.getCollection('groups/$groupId/matches');
     final stakes = await _service.getCollection('groups/$groupId/stakes');
+    // A batch holds at most 500 writes. The admin can delete matches at any
+    // time, so they go first in chunks; the rest must go with the group.
+    for (var start = 0; start < matches.length; start += _batchSize) {
+      await _service.writeBatch(
+        delete: [
+          for (final doc in matches.skip(start).take(_batchSize))
+            doc['path'] as String,
+        ],
+      );
+    }
     // Firestore keeps a subcollection when its parent is deleted, so every
     // doc under the group is deleted by hand; a member doc left behind would
     // stay in other players' My groups.
     await _service.writeBatch(
       delete: [
-        for (final doc in [...members, ...sessions, ...matches, ...stakes])
+        for (final doc in [...members, ...sessions, ...stakes])
           doc['path'] as String,
         'invites/${group['inviteCode']}',
         'groups/$groupId',

@@ -28,24 +28,32 @@ class FirebaseMatchRepository implements MatchRepository {
         (Object _) => throw const MatchException("Couldn't load the matches."),
       );
 
+  // A match played for a stake also points the stake at itself, in the
+  // same batch, so the rules can let a stake have only one match.
   @override
   Future<void> addMatch(String groupId, Match match) async {
+    final matchId = _service.newId(_matches(groupId));
     try {
-      await _service.setDocument(
-        '${_matches(groupId)}/${_service.newId(_matches(groupId))}',
-        {
-          'sessionId': match.sessionId,
-          'type': match.type.name,
-          'teamA': match.teamA,
-          'teamB': match.teamB,
-          'names': match.names,
-          'target': match.target,
-          'sets': [
-            for (final set in match.sets) {'a': set.a, 'b': set.b},
-          ],
-          'recordedBy': match.recordedBy,
-          'createdAt': null,
-          'stakeId': null,
+      await _service.writeBatch(
+        set: {
+          '${_matches(groupId)}/$matchId': {
+            'sessionId': match.sessionId,
+            'type': match.type.name,
+            'teamA': match.teamA,
+            'teamB': match.teamB,
+            'names': match.names,
+            'target': match.target,
+            'sets': [
+              for (final set in match.sets) {'a': set.a, 'b': set.b},
+            ],
+            'recordedBy': match.recordedBy,
+            'createdAt': null,
+            'stakeId': match.stakeId,
+          },
+        },
+        update: {
+          if (match.stakeId != null)
+            'groups/$groupId/stakes/${match.stakeId}': {'matchId': matchId},
         },
         serverTime: ['createdAt'],
       );

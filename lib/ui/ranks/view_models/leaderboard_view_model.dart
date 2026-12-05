@@ -37,6 +37,7 @@ class LeaderboardRow {
     required this.rank,
     required this.played,
     required this.progress,
+    this.streak,
   });
 
   final String uid;
@@ -55,6 +56,9 @@ class LeaderboardRow {
 
   /// Share of the 5 placement games played, for Unranked players.
   final double progress;
+
+  /// "3" on a win streak of 3 or more, otherwise null.
+  final String? streak;
 }
 
 /// Everything the Leaderboard screen shows for one mode.
@@ -65,6 +69,7 @@ class Leaderboard {
     required this.unranked,
     required this.inactive,
     required this.me,
+    this.myStreak,
   });
 
   /// The top 3 ranked players, first place first.
@@ -77,6 +82,9 @@ class Leaderboard {
 
   /// "Mahin (you) · 23 played", or null when you have no matches.
   final String? me;
+
+  /// "3-win streak", or null.
+  final String? myStreak;
 }
 
 Leaderboard leaderboard({
@@ -114,6 +122,7 @@ Leaderboard leaderboard({
         rank: rankFor(rating.rating),
         played: played,
         progress: rating.matches / placementMatches,
+        streak: rating.streak >= streakLength ? '${rating.streak}' : null,
       );
   final placed = [
     for (final (index, rating) in ranked.indexed)
@@ -144,8 +153,13 @@ Leaderboard leaderboard({
     me: names.containsKey(uid) && me.matches > 0
         ? '${names[uid]} (you) · ${me.matches} played'
         : null,
+    myStreak: names.containsKey(uid) ? streakText(me.streak) : null,
   );
 }
+
+/// "3-win streak" from 3 wins in a row, otherwise null.
+String? streakText(int streak) =>
+    streak >= streakLength ? '$streak-win streak' : null;
 
 final leaderboardProvider = FutureProvider.autoDispose
     .family<Leaderboard, String>((ref, groupId) async {

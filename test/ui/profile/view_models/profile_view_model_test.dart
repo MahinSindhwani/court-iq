@@ -65,8 +65,9 @@ void main() {
     expect(profile.lastSessionFrom, 1);
     expect(profile.status, 'Unranked · 2 games left');
     expect(profile.points, hasLength(4));
-    expect(profile.recent.first.top, 'Ana L.');
-    expect(profile.recent.first.topWon, isTrue);
+    expect(profile.matchCount, '3');
+    expect(profile.days.first.matches.first.top, 'Ana L.');
+    expect(profile.days.first.matches.first.topWon, isTrue);
   });
 
   test('EditNameViewModel renames you in every group', () async {

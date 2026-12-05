@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../domain/models/match_type.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../auth/view_models/auth_view_model.dart';
 import '../../core/delta_chip.dart';
@@ -10,13 +9,12 @@ import '../../core/error_message.dart';
 import '../../core/group_nav_bar.dart';
 import '../../core/group_title.dart';
 import '../../core/loading.dart';
-import '../../core/match_scoreboard.dart';
 import '../../core/player_avatar.dart';
 import '../../core/rank_badge.dart';
 import '../../core/theme.dart';
 import '../../groups/view_models/group_view_model.dart';
-import '../../ranks/view_models/ratings_view_model.dart';
 import '../view_models/profile_view_model.dart';
+import '../../ranks/widgets/rating_mode_switch.dart';
 import 'edit_name_dialog.dart';
 import 'rating_chart.dart';
 
@@ -52,9 +50,7 @@ class ProfileScreen extends ConsumerWidget {
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
         data: (profile) => _Profile(
           // Where this profile lives, so a match opened from it returns here.
-          from: uid == null
-              ? '/groups/$groupId/profile'
-              : '/groups/$groupId/leaderboard/players/$uid',
+          from: profilePath(groupId, uid),
           profile: profile,
         ),
       ),
@@ -74,58 +70,37 @@ class _Profile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(ratingModeProvider);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
         _Header(profile: profile),
         const SizedBox(height: 16),
-        SegmentedButton<MatchType>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: MatchType.singles, label: Text('Singles')),
-            ButtonSegment(value: MatchType.doubles, label: Text('Doubles')),
-          ],
-          selected: {mode},
-          onSelectionChanged: (modes) =>
-              ref.read(ratingModeProvider.notifier).setMode(modes.first),
-        ),
+        const RatingModeSwitch(),
         const SizedBox(height: 12),
         _RatingCard(profile: profile),
         const SizedBox(height: 12),
         _Record(profile: profile),
-        if (profile.recent.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              'RECENT MATCHES',
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
+        const SizedBox(height: 12),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _Link(
+                icon: Icons.history,
+                label: 'Recent matches',
+                trailing: profile.matchCount,
+                onTap: () => context.go('$from/matches'),
+              ),
+              const Divider(height: 1, indent: 52),
+              _Link(
+                icon: Icons.people_outline,
+                label: 'Head-to-head',
+                onTap: () => context.go('$from/head-to-head'),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Card(
-            margin: EdgeInsets.zero,
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final (index, match) in profile.recent.indexed) ...[
-                  if (index > 0) const Divider(height: 1, indent: 16),
-                  MatchScoreboard(
-                    top: match.top,
-                    bottom: match.bottom,
-                    topScores: match.topScores,
-                    bottomScores: match.bottomScores,
-                    topWon: match.topWon,
-                    bottomWon: match.bottomWon,
-                    change: match.change,
-                    onTap: () => context.go('$from/matches/${match.id}'),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
+        ),
         if (profile.isMe) ...[
           const SizedBox(height: 16),
           Center(
@@ -318,6 +293,38 @@ class _Stat extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Link extends StatelessWidget {
+  const _Link({
+    required this.icon,
+    required this.label,
+    this.trailing,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon, color: AppColors.green),
+      minLeadingWidth: 20,
+      title: Text(label, style: Theme.of(context).textTheme.titleMedium),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (trailing != null)
+            Text(trailing!, style: Theme.of(context).textTheme.bodySmall),
+          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+        ],
+      ),
+      onTap: onTap,
     );
   }
 }

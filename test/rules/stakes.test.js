@@ -188,6 +188,15 @@ describe('adding a stake', () => {
     );
   });
 
+  test('every player must be checked in to the session', async () => {
+    await env.withSecurityRulesDisabled((context) =>
+      updateDoc(doc(context.firestore(), 'groups/g1/sessions/s1'), {
+        checkedIn: ['alice'],
+      }),
+    );
+    await assertFails(setDoc(newStake('alice'), stake('alice')));
+  });
+
   test('every player must be a member', () =>
     assertFails(
       setDoc(newStake('alice'), stake('alice', { teamB: ['bob'], acceptedBy: ['alice', 'bob'] })),

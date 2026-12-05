@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../domain/models/match_type.dart';
 import '../../core/error_message.dart';
 import '../../core/group_nav_bar.dart';
 import '../../core/group_title.dart';
@@ -12,7 +11,7 @@ import '../../core/player_avatar.dart';
 import '../../core/rank_badge.dart';
 import '../../core/theme.dart';
 import '../view_models/leaderboard_view_model.dart';
-import '../view_models/ratings_view_model.dart';
+import 'rating_mode_switch.dart';
 
 class LeaderboardScreen extends ConsumerWidget {
   const LeaderboardScreen({super.key, required this.groupId});
@@ -22,7 +21,6 @@ class LeaderboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final boardAsync = ref.watch(leaderboardProvider(groupId));
-    final mode = ref.watch(ratingModeProvider);
     final name = ref.watch(groupProvider(groupId)).value?.name ?? '';
     // Everyone's row, yours too, opens under the leaderboard, so its tab
     // stays selected and Back returns here.
@@ -41,16 +39,7 @@ class LeaderboardScreen extends ConsumerWidget {
         data: (board) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [
-            SegmentedButton<MatchType>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: MatchType.singles, label: Text('Singles')),
-                ButtonSegment(value: MatchType.doubles, label: Text('Doubles')),
-              ],
-              selected: {mode},
-              onSelectionChanged: (modes) =>
-                  ref.read(ratingModeProvider.notifier).setMode(modes.first),
-            ),
+            const RatingModeSwitch(),
             const SizedBox(height: 12),
             if (board.podium.isEmpty)
               const _Empty()

@@ -302,9 +302,11 @@ service cloud.firestore {
     }
 
     // One player adds a stake for everyone, who agreed out loud, so every
-    // player is in acceptedBy from the start.
+    // player is in acceptedBy from the start. Like a match, it is only
+    // between players checked in to the open session.
     function validNewStake(gid, data) {
       let players = data.teamA.concat(data.teamB);
+      let session = get(sessionPath(gid, data.sessionId)).data;
       return data.keys().hasOnly(['sessionId', 'item', 'teamA', 'teamB',
               'acceptedBy', 'createdBy', 'createdAt', 'paid', 'matchId'])
           && data.createdBy == request.auth.uid
@@ -314,7 +316,7 @@ service cloud.firestore {
           && data.item is string && data.item.size() >= 1
           && data.item.size() <= 40 && data.item.trim() == data.item
           && validId(data.sessionId)
-          && get(sessionPath(gid, data.sessionId)).data.open == true
+          && session.open == true
           && data.teamA is list && data.teamB is list
           && data.teamA.size() in [1, 2]
           && data.teamB.size() == data.teamA.size()
@@ -326,7 +328,8 @@ service cloud.firestore {
           && exists(memberPath(gid, players[0]))
           && exists(memberPath(gid, players[1]))
           && (players.size() == 2 || exists(memberPath(gid, players[2])))
-          && (players.size() == 2 || exists(memberPath(gid, players[3])));
+          && (players.size() == 2 || exists(memberPath(gid, players[3])))
+          && session.checkedIn.hasAll(players);
     }
 
     // Sets team A won; rules have no loops, so each of up to 5 sets by hand.

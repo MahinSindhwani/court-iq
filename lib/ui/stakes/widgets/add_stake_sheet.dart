@@ -50,7 +50,7 @@ class _AddStakeSheetState extends ConsumerState<AddStakeSheet> {
     if (state.hasError) {
       setState(() => _error = state.error.toString());
     } else {
-      Navigator.of(context).pop();
+      Navigator.pop(context);
     }
   }
 
@@ -109,7 +109,7 @@ class _AddStakeSheetState extends ConsumerState<AddStakeSheet> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => Navigator.pop(context),
                 child: const Text('Cancel'),
               ),
               const SizedBox(width: 8),

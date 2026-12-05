@@ -394,7 +394,7 @@ class _CheckMark extends StatelessWidget {
         color: AppColors.green,
         shape: BoxShape.circle,
       ),
-      child: const Icon(Icons.check, size: 18, color: Colors.white),
+      child: const Icon(Icons.check, size: 18, color: AppColors.onFill),
     );
   }
 }

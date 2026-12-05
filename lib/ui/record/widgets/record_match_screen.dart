@@ -7,6 +7,8 @@ import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../../core/theme.dart';
 import '../../session/view_models/session_view_model.dart';
+import '../../stakes/view_models/stakes_view_model.dart';
+import '../../stakes/widgets/stake_tile.dart';
 import '../view_models/record_match_view_model.dart';
 
 /// Records a new match, or edits the score of match [matchId], opened from
@@ -50,6 +52,16 @@ class RecordMatchScreen extends ConsumerWidget {
         : match == null
         ? 'Make teams first.'
         : null;
+    final stake = editing || match == null
+        ? null
+        : ref
+              .watch(
+                teamStakeProvider((
+                  groupId: groupId,
+                  teams: teamsKey(match.teamA, match.teamB),
+                )),
+              )
+              .value;
     if (message == null && match == null) {
       return Scaffold(appBar: AppBar(), body: const Loading());
     }
@@ -62,7 +74,20 @@ class RecordMatchScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             )
-          : _Form(match: match!, viewModel: viewModel),
+          : _Form(
+              match: match!,
+              viewModel: viewModel,
+              stake: stake == null
+                  ? null
+                  : StakeTile(
+                      stake: stake,
+                      subtitle: 'Play for the stake',
+                      trailing: Switch(
+                        value: match.playForStake,
+                        onChanged: viewModel.setPlayForStake,
+                      ),
+                    ),
+            ),
       bottomNavigationBar: message != null
           ? null
           : SafeArea(
@@ -97,10 +122,11 @@ class RecordMatchScreen extends ConsumerWidget {
 }
 
 class _Form extends StatelessWidget {
-  const _Form({required this.match, required this.viewModel});
+  const _Form({required this.match, required this.viewModel, this.stake});
 
   final RecordMatch match;
   final RecordMatchViewModel viewModel;
+  final Widget? stake;
 
   @override
   Widget build(BuildContext context) {
@@ -152,6 +178,7 @@ class _Form extends StatelessWidget {
           subtitle: match.setsWon,
           draw: match.allSquare,
         ),
+        if (stake != null) ...[const SizedBox(height: 12), stake!],
       ],
     );
   }

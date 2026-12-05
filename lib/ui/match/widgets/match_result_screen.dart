@@ -8,6 +8,7 @@ import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
 import '../../core/theme.dart';
+import '../../stakes/view_models/stakes_view_model.dart';
 import '../view_models/match_result_view_model.dart';
 
 class MatchResultScreen extends ConsumerWidget {
@@ -132,11 +133,59 @@ class _Result extends StatelessWidget {
         _Winner(view: view),
         const SizedBox(height: 12),
         _Sets(view: view),
+        if (view.stake != null) ...[
+          const SizedBox(height: 12),
+          _StakeBanner(stake: view.stake!, draw: view.draw),
+        ],
         const SizedBox(height: 12),
         _Team(label: 'TEAM A', players: view.playersA),
         const SizedBox(height: 12),
         _Team(label: 'TEAM B', players: view.playersB),
       ],
+    );
+  }
+}
+
+/// Coral while someone owes, grey once a draw cancelled it.
+class _StakeBanner extends StatelessWidget {
+  const _StakeBanner({required this.stake, required this.draw});
+
+  final StakeBanner stake;
+  final bool draw;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = draw ? AppColors.textSecondary : AppColors.coralText;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: draw ? AppColors.track : AppColors.coralTint,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.redeem, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  stake.title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(stake.detail),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

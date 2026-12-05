@@ -15,7 +15,7 @@ The admin is a moderator, not a gatekeeper. Members can run a normal night witho
 | Make teams, swap players, record a match | Yes | |
 | Fix the score of, or delete, your own match entry (within 5 minutes) | Yes | |
 | Reset the invite code | Yes (later) | |
-| Propose, accept or settle stakes | Yes | |
+| Add, remove or settle stakes | Yes | |
 | Delete any match | | Yes |
 | Remove a member | | Yes |
 | Delete the group | | Yes |
@@ -109,18 +109,20 @@ With 3 players the app suggests singles with 1 sitting out; with 5, doubles with
 A stake is a friendly bet on a match. The app only keeps a record; no money moves through it.
 
 - A stake is free text, such as a protein bar, $5 or buying Tim's.
-- Everyone in the match must accept before the match starts. A stake that not everyone accepted is ignored.
+- One phone: the player holding it adds the stake on the Team maker and ticks that everyone in the match agreed out loud. Only they can remove it, before the match is played.
+- Record match shows the stake with a "Play for the stake" switch, on by default, in case someone backs out.
 - Each loser owes one stake. In doubles, a protein bar stake means 2 bars in total. The app says the losing team owes the winning team; the losers decide who pays whom.
 - Only a winner can mark a stake as paid.
-- Double or nothing: the losing team can ask for a rematch with the same players at double the stake. The winners can refuse. Losers who win the rematch owe nothing; losers who lose again owe double.
-- A drawn match cancels its stake.
+- A drawn match cancels its stake, and so does a session that ends without the match being played.
+- Each player sees their own stakes from their profile: You owe, Owed to you and Settled. Each line names the other team's players with "or", because each loser pays one winner: "You owe Priya S. or Dev K."
+- Double or nothing is left out for now.
 
 ## Edge cases
 
 | Situation | What happens |
 |---|---|
 | A match's score is edited | Ratings recalculate with the new score. |
-| A match is deleted | Ratings recalculate as if it never happened. Its stake is cancelled, along with any double or nothing that came from it. |
+| A match is deleted | Ratings recalculate as if it never happened. Its stake is cancelled when the session ends. |
 | A match with a stake ends in a draw | The stake is cancelled. |
 | A player leaves or is removed | Their matches stay. They are hidden from the leaderboard. |
 | The admin leaves | The member who joined earliest becomes admin. |
@@ -141,7 +143,7 @@ A stake is a friendly bet on a match. The app only keeps a record; no money move
 | Ratings and ranks (core 5) | Elo with closeness, draws, placement, back in form, 8 ranks | |
 | Leaderboard and profile (core 6) | Toggle, Unranked and Inactive, matches played, any profile, rating chart (fl_chart) | |
 | Head-to-head (optional 1) | Opponents and partners | |
-| Stakes (optional 2) | All the rules above | |
+| Stakes (optional 2) | All the rules above | Double or nothing |
 | Win streaks (optional 3) | Bonus and leaderboard mark | |
 | Offline | Firestore's built-in cache | Offline banner |
 | Accounts | Sign up with a name, edit your name | Forgot password |

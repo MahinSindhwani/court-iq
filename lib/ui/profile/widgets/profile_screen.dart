@@ -16,6 +16,7 @@ import '../../core/theme.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../view_models/profile_view_model.dart';
 import '../../ranks/widgets/rating_mode_switch.dart';
+import '../../stakes/view_models/stakes_view_model.dart';
 import 'edit_name_dialog.dart';
 import 'rating_chart.dart';
 
@@ -50,6 +51,8 @@ class ProfileScreen extends ConsumerWidget {
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
         data: (profile) => _Profile(
+          groupId: groupId,
+          onProfileTab: uid == null,
           // Where this profile lives, so a match opened from it returns here.
           from: profilePath(groupId, uid),
           profile: profile,
@@ -64,8 +67,15 @@ class ProfileScreen extends ConsumerWidget {
 }
 
 class _Profile extends ConsumerWidget {
-  const _Profile({required this.from, required this.profile});
+  const _Profile({
+    required this.groupId,
+    required this.onProfileTab,
+    required this.from,
+    required this.profile,
+  });
 
+  final String groupId;
+  final bool onProfileTab;
   final String from;
   final ProfileView profile;
 
@@ -99,6 +109,20 @@ class _Profile extends ConsumerWidget {
                 label: 'Head-to-head',
                 onTap: () => context.go('$from/head-to-head'),
               ),
+              // Stakes are private, so only your own Profile tab shows them,
+              // not your row opened from the leaderboard.
+              if (onProfileTab) ...[
+                const Divider(height: 1, indent: 52),
+                _Link(
+                  icon: Icons.redeem,
+                  label: 'Stakes',
+                  trailing: ref
+                      .watch(stakesViewProvider(groupId))
+                      .value
+                      ?.summary,
+                  onTap: () => context.go('$from/stakes'),
+                ),
+              ],
             ],
           ),
         ),

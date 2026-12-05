@@ -213,7 +213,7 @@ describe('groups/{gid}/matches/{mid}', () => {
       setDoc(newMatch('alice'), singles({ names: { alice: 'Alice', dev: 'The Champ' } })),
     ));
 
-  test('a stake cannot be attached yet', () =>
+  test('a match cannot use a stake that does not exist', () =>
     assertFails(setDoc(newMatch('alice'), singles({ stakeId: 'st1' }))));
 
   test('no extra fields', () =>

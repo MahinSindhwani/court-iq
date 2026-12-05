@@ -11,6 +11,7 @@ import '../ui/profile/widgets/recent_matches_screen.dart';
 import '../ui/ranks/widgets/leaderboard_screen.dart';
 import '../ui/record/widgets/record_match_screen.dart';
 import '../ui/session/widgets/session_screen.dart';
+import '../ui/stakes/widgets/stakes_screen.dart';
 import '../ui/teams/widgets/team_maker_screen.dart';
 
 final router = GoRouter(
@@ -72,7 +73,14 @@ final router = GoRouter(
           path: ':gid/profile',
           builder: (context, state) =>
               ProfileScreen(groupId: state.pathParameters['gid']!),
-          routes: _profileRoutes(),
+          routes: [
+            ..._profileRoutes(),
+            GoRoute(
+              path: 'stakes',
+              builder: (context, state) =>
+                  StakesScreen(groupId: state.pathParameters['gid']!),
+            ),
+          ],
         ),
       ],
     ),

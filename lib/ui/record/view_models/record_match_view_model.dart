@@ -10,6 +10,7 @@ import '../../../domain/models/match_type.dart';
 import '../../../domain/models/set_score.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../session/view_models/session_view_model.dart';
+import '../../stakes/view_models/stakes_view_model.dart';
 import '../../teams/view_models/team_maker_view_model.dart';
 
 const targets = [7, 11, 15, 21];
@@ -62,6 +63,7 @@ class RecordMatch {
     required this.sets,
     this.saving = false,
     this.error,
+    this.playForStake = true,
   });
 
   final MatchType type;
@@ -72,6 +74,9 @@ class RecordMatch {
   final List<SetScore> sets;
   final bool saving;
   final String? error;
+
+  /// Off when someone backed out of the stake on these teams.
+  final bool playForStake;
 
   Map<String, String> get _short => shortNames(names);
 
@@ -128,6 +133,7 @@ class RecordMatch {
     List<SetScore>? sets,
     bool? saving,
     String? Function()? error,
+    bool? playForStake,
   }) => RecordMatch(
     type: type,
     teamA: teamA,
@@ -137,6 +143,7 @@ class RecordMatch {
     sets: sets ?? this.sets,
     saving: saving ?? this.saving,
     error: error == null ? this.error : error(),
+    playForStake: playForStake ?? this.playForStake,
   );
 }
 
@@ -197,6 +204,9 @@ class RecordMatchViewModel extends Notifier<RecordMatch?> {
     if (match == null || match.saving) return;
     state = change(match).copyWith(error: () => null);
   }
+
+  void setPlayForStake(bool play) =>
+      _update((match) => match.copyWith(playForStake: play));
 
   void setTarget(int target) =>
       _update((match) => match.copyWith(target: target));
@@ -261,6 +271,17 @@ class RecordMatchViewModel extends Notifier<RecordMatch?> {
       );
       return false;
     }
+    // The screen keeps the stake for these teams loaded.
+    final stake = match.playForStake
+        ? ref
+              .read(
+                teamStakeProvider((
+                  groupId: groupId,
+                  teams: teamsKey(match.teamA, match.teamB),
+                )),
+              )
+              .value
+        : null;
     state = match.copyWith(saving: true, error: () => null);
     try {
       await ref
@@ -277,6 +298,7 @@ class RecordMatchViewModel extends Notifier<RecordMatch?> {
               target: match.target,
               sets: match.sets,
               recordedBy: uid,
+              stakeId: stake?.id,
             ),
           );
       return true;

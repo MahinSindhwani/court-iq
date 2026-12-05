@@ -152,7 +152,7 @@ Process the group's matches oldest first:
    - `M = clamp(0.6 + 0.8 * margin, 0.6, 1.4)`. 21–19 gives about 0.68; 21–5 about 1.21.
 4. `delta = 48 * M * (SA - EA)` (K = 48, so a good night usually earns a rank). Team A gets `+delta`, team B `-delta`; teammates get the same.
 5. Each player's multiplier: ×1.5 while they have fewer than 5 matches in this mode (placement); otherwise ×1.5 for the next 3 matches after missing 3+ sessions in a row (a session with at least one match in this mode where they played none). Both multipliers apply to draws too.
-6. Win streak (O3): a winner on 3+ wins in a row, counting this one, gets +3.
+6. Win streak (O3): a winner on 3+ wins in a row, counting this one, gets +3, added to that match's change. A draw or loss resets the streak to 0.
 7. Keep doubles in the math; round only for display.
 
 Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's last 4 sessions that had matches in that mode.

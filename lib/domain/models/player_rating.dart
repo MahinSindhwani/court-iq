@@ -23,6 +23,7 @@ class PlayerRating {
     required this.history,
     required this.unranked,
     required this.inactive,
+    this.streak = 0,
   });
 
   final String uid;
@@ -40,4 +41,7 @@ class PlayerRating {
 
   /// No match in this mode's last 4 sessions that had matches.
   final bool inactive;
+
+  /// Wins in a row up to now; a draw or loss resets it.
+  final int streak;
 }

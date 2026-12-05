@@ -22,6 +22,11 @@ const placementMatches = 5;
 const placementMultiplier = 1.5;
 const backInFormMultiplier = 1.5;
 
+/// From the 3rd win in a row, each win adds 3 more points. Only winners get
+/// it, so it adds a little rating over time; that is why it stays small.
+const streakLength = 3;
+const streakBonus = 3.0;
+
 /// Team A's chance of winning, from 0 to 1.
 double expectedScore(double ratingA, double ratingB) =>
     1 / (1 + pow(10, (ratingB - ratingA) / 400));
@@ -72,6 +77,8 @@ class _Player {
 
   /// Matches left at ×1.5 after coming back from a break of 3+ sessions.
   int backInForm = 0;
+
+  int streak = 0;
 
   int get matches => history.length;
 }
@@ -136,21 +143,19 @@ Map<String, PlayerRating> computeRatings(
             : returning
             ? backInFormMultiplier
             : 1.0;
-        player.rating += change * multiplier;
-        player.history.add(
-          RatingPoint(
-            matchId: match.id,
-            rating: player.rating,
-            change: change * multiplier,
-          ),
-        );
+        var gained = change * multiplier;
         if (score == 1) {
           player.wins++;
-        } else if (score == 0) {
-          player.losses++;
+          player.streak++;
+          if (player.streak >= streakLength) gained += streakBonus;
         } else {
-          player.draws++;
+          score == 0 ? player.losses++ : player.draws++;
+          player.streak = 0;
         }
+        player.rating += gained;
+        player.history.add(
+          RatingPoint(matchId: match.id, rating: player.rating, change: gained),
+        );
         if (session >= 0) player.lastSession = session;
       }
     }
@@ -170,6 +175,7 @@ Map<String, PlayerRating> computeRatings(
         inactive:
             player.lastSession == null ||
             player.lastSession! < order.length - 4,
+        streak: player.streak,
       ),
   };
 }

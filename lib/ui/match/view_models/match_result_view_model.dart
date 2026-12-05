@@ -6,11 +6,13 @@ import '../../../domain/models/match.dart';
 import '../../../domain/models/match_result.dart';
 import '../../../domain/models/match_type.dart';
 import '../../../domain/models/player_rating.dart';
+import '../../../domain/models/stake.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../../ranks/view_models/ratings_view_model.dart';
 import '../../record/view_models/record_match_view_model.dart';
 import '../../session/view_models/session_view_model.dart';
+import '../../stakes/view_models/stakes_view_model.dart';
 
 const editWindow = Duration(minutes: 5);
 
@@ -84,6 +86,7 @@ class MatchResultView {
     required this.createdAt,
     required this.isRecorder,
     required this.isAdmin,
+    this.stake,
   });
 
   /// "Priya + Dev won" or "Draw"
@@ -100,6 +103,9 @@ class MatchResultView {
   final DateTime? createdAt;
   final bool isRecorder;
   final bool isAdmin;
+
+  /// Who owes whom, when the match was played for a stake.
+  final StakeBanner? stake;
 }
 
 /// The match, or null once it has been deleted.
@@ -109,6 +115,7 @@ final matchResultViewProvider = FutureProvider.autoDispose
       final group = await ref.watch(groupProvider(key.groupId).future);
       final members = await ref.watch(membersProvider(key.groupId).future);
       final ratings = await ref.watch(ratingsProvider(key.groupId).future);
+      final stakes = await ref.watch(stakesProvider(key.groupId).future);
       final uid = ref.watch(authStateProvider).value?.uid ?? '';
       final match = matches.where((m) => m.id == key.matchId).firstOrNull;
       if (match == null) return null;
@@ -118,6 +125,7 @@ final matchResultViewProvider = FutureProvider.autoDispose
         ratings: ratings[match.type] ?? const {},
         uid: uid,
         isAdmin: group.adminId == uid,
+        stake: stakes.where((stake) => stake.id == match.stakeId).firstOrNull,
       );
     });
 
@@ -127,6 +135,7 @@ MatchResultView matchResultView(
   Map<String, PlayerRating> ratings = const {},
   required String uid,
   required bool isAdmin,
+  Stake? stake,
 }) {
   final full = matchNames(match, names);
   ResultPlayer player(String uid) {
@@ -170,6 +179,7 @@ MatchResultView matchResultView(
     createdAt: match.createdAt,
     isRecorder: match.recordedBy == uid,
     isAdmin: isAdmin,
+    stake: stakeBanner(stake, match, names),
   );
 }
 

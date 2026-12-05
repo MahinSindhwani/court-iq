@@ -100,7 +100,9 @@ With 3 players the app suggests singles with 1 sitting out; with 5, doubles with
 - Anyone in the group can open anyone's profile: rank, rating, wins, draws and losses, recent matches and a rating history chart.
 - The chart's x-axis is the match number. Above it, a ticker shows the rating and the change since the last session (green up, coral down). Dashed lines mark the rank boundaries; touching a point shows the opponent and the change.
 - Leaderboard order: rating, then matches played, then name. The top 3 stand on a podium.
-- Head-to-head shows your record against each opponent (singles and doubles) and with each doubles partner.
+- A profile links to Recent matches and Head-to-head, as in the mockup. Both follow the profile's Singles / Doubles switch.
+- Recent matches lists every match in that mode, newest first, under a heading for each day ("THU, NOV 26"). Each match shows the player's team on top, the winner in bold green and their rating change. Tapping one opens its result; Back returns to the list.
+- Head-to-head shows a player's record against each opponent and, in doubles, with each partner: "4W · 1D · 2L" with a green, grey and coral bar and the number of matches, most played first. Anyone in the group can open anyone's, like the profile. A doubles match counts for both opponents and the partner.
 
 ## Stakes
 

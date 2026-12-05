@@ -51,6 +51,7 @@ class FakeMatchRepository implements MatchRepository {
         sets: match.sets,
         recordedBy: match.recordedBy,
         createdAt: DateTime(2026, 11, 26, 20),
+        stakeId: match.stakeId,
       ),
     );
   }
@@ -77,6 +78,7 @@ class FakeMatchRepository implements MatchRepository {
       sets: sets,
       recordedBy: match.recordedBy,
       createdAt: match.createdAt,
+      stakeId: match.stakeId,
     );
   }
 

@@ -11,6 +11,7 @@ import '../../core/group_title.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
 import '../../core/rank_badge.dart';
+import '../../core/streak_mark.dart';
 import '../../core/theme.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../view_models/profile_view_model.dart';
@@ -161,6 +162,8 @@ class _Header extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (profile.rank != null) RankBadge(rank: profile.rank!),
+                  if (profile.streak != null)
+                    StreakMark(text: profile.streak!, chip: true),
                   if (profile.status != null)
                     Text(profile.status!, style: text.bodySmall),
                 ],

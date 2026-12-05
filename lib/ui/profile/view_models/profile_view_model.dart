@@ -9,6 +9,7 @@ import '../../../domain/models/player_rating.dart';
 import '../../../domain/models/rank.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../groups/view_models/group_view_model.dart';
+import '../../ranks/view_models/leaderboard_view_model.dart';
 import '../../ranks/view_models/ratings_view_model.dart';
 import '../../session/view_models/session_view_model.dart';
 
@@ -55,6 +56,7 @@ class ProfileView {
     required this.isMe,
     required this.rank,
     required this.status,
+    required this.streak,
     required this.ratingTitle,
     required this.rating,
     required this.change,
@@ -79,6 +81,9 @@ class ProfileView {
 
   /// "Unranked · 3 games left", "Inactive" or null.
   final String? status;
+
+  /// "3-win streak", or null.
+  final String? streak;
 
   /// "Doubles rating"
   final String ratingTitle;
@@ -195,6 +200,7 @@ ProfileView profileView({
         : rating!.inactive
         ? 'Inactive'
         : null,
+    streak: streakText(rating?.streak ?? 0),
     ratingTitle: '${mode == MatchType.singles ? 'Singles' : 'Doubles'} rating',
     rating: current.round().toString(),
     change: change,

@@ -9,6 +9,7 @@ import '../../groups/view_models/group_view_model.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
 import '../../core/rank_badge.dart';
+import '../../core/streak_mark.dart';
 import '../../core/theme.dart';
 import '../view_models/leaderboard_view_model.dart';
 import 'rating_mode_switch.dart';
@@ -49,9 +50,17 @@ class LeaderboardScreen extends ConsumerWidget {
               const SizedBox(height: 10),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  board.me!,
-                  style: Theme.of(context).textTheme.bodySmall,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        board.me!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    if (board.myStreak != null)
+                      StreakMark(text: board.myStreak!),
+                  ],
                 ),
               ),
             ],
@@ -189,11 +198,22 @@ class _Step extends StatelessWidget {
                   )
                 : avatar,
             const SizedBox(height: 6),
-            Text(
-              player.name,
-              style: text.titleMedium?.copyWith(fontSize: 14),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    player.name,
+                    style: text.titleMedium?.copyWith(fontSize: 14),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (player.streak != null) ...[
+                  const SizedBox(width: 3),
+                  StreakMark(text: player.streak!),
+                ],
+              ],
             ),
             Text(
               player.rating,
@@ -319,11 +339,21 @@ class _Row extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      row.isMe ? '${row.name} (you)' : row.name,
-                      style: text.titleMedium?.copyWith(color: color),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            row.isMe ? '${row.name} (you)' : row.name,
+                            style: text.titleMedium?.copyWith(color: color),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (row.streak != null) ...[
+                          const SizedBox(width: 6),
+                          StreakMark(text: row.streak!),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 4),
                     unranked

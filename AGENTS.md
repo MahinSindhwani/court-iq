@@ -49,7 +49,7 @@ test/                        mirrors lib/ paths
 test/rules/                  Security Rules tests (Node, emulator)
 ```
 
-Features: `auth`, `groups`, `settings`, `session`, `teams`, `record`, `match`, `ranks`, `profile`, `head_to_head`, `stakes`.
+Features: `auth`, `groups` (with the group settings), `session`, `teams`, `record`, `match`, `ranks`, `profile`, `head_to_head`, `stakes`.
 
 ## Reference repos
 
@@ -132,7 +132,7 @@ final groupRepositoryProvider = Provider<GroupRepository>(
 
 **Widgets**: `ConsumerWidget` or `ConsumerStatefulWidget`; async state with `.when(loading: ..., error: ..., data: ...)`; navigate with `context.go`. Small widgets; private `_Widget` classes for parts of a screen.
 
-**Theme**: colours, text styles and shapes come only from `lib/ui/core/theme.dart` and the shared widgets in `ui/core` (`PlayerAvatar`, `RankBadge`, `DeltaChip`, `GroupNavBar`, `Loading`, `ErrorMessage`). Screens never hard-code colours. The approved look is in `docs/DESIGN.md`.
+**Theme**: colours, text styles and shapes come only from `lib/ui/core/theme.dart` and the shared widgets in `ui/core` (`PlayerAvatar`, `RankBadge`, `DeltaChip`, `StreakMark`, `GroupNavBar`, `GroupTitle`, `MatchScoreboard`, `Loading`, `ErrorMessage`, `confirmDialog`). Screens never hard-code colours. The approved look is in `docs/DESIGN.md`.
 
 **Tests**: pure functions directly; view models with a `ProviderContainer` that overrides the repository provider with the fake; repositories through their fake. Rules: one emulator test per allowed case in the access table, and a denied test for each case a user could try.
 
@@ -151,7 +151,7 @@ These are not in the lectures or A1–A3 but are needed for features in the appr
 | `firebase deploy --only firestore` | Publishes the committed rules instead of pasting them into the console (L22). |
 | Tests with `flutter_test`, fake repositories and `ProviderContainer` overrides | The brief requires tests; the course's build-from-spec skill uses fake repositories. No mocking packages. |
 | Rules tests with `@firebase/rules-unit-testing` on the Firestore emulator | The course's build-from-spec skill: every rule has an emulator test. |
-| `Clipboard`, `SegmentedButton`, `Random`, a bundled font, app icon PNGs, portrait lock | Small built-in Flutter and Dart features; no packages. |
+| `Clipboard`, `SegmentedButton`, `Random`, app icon PNGs, portrait lock | Small built-in Flutter and Dart features; no packages. |
 
 ## Skills and MCP servers
 

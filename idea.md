@@ -8,7 +8,7 @@ Court IQ makes fair singles or doubles teams from the players who checked in, re
 
 ## Users
 - Player: joins groups with an invite code; starts or ends sessions and checks in; makes teams; records matches; views any profile and the leaderboard.
-- Group admin: everything a player can do, plus removing members, deleting any match and handing off the admin role.
+- Group admin: everything a player can do, plus removing members, deleting any match, handing off the admin role and deleting the group.
 
 ## Must have
 - Accounts and groups: email sign-in with a name, create a group or join with a 6-letter code, remove members, hand off admin.
@@ -20,7 +20,7 @@ Court IQ makes fair singles or doubles teams from the players who checked in, re
 - Optional: head-to-head, win streaks, stakes.
 
 ## Not in version 1
-Forgot password, auto-ending sessions, automatic admin handoff, reset invite code, rename or delete a group, dark mode, notifications, multiple courts, tournaments.
+Forgot password, auto-ending sessions, reset invite code, rename a group, double or nothing on stakes, dark mode, notifications, multiple courts, tournaments.
 
 ## Tech
 Flutter, go_router, Riverpod, course MVVM, Firebase Auth, Cloud Firestore. Android, plus web for quick checks.

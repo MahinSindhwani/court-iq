@@ -184,6 +184,7 @@ Shared pieces (in `lib/ui/core/`):
 - `DeltaChip`: `+9` in green or `−9` in coral.
 - `GroupNavBar`: Session · Leaderboard · Profile, the selected tab in a green pill. Profile is always your own; another player's profile opens from the Leaderboard with that tab still selected.
 - `GroupTitle`: each tab's header is its name with the group's name in small text underneath.
+- `StreakMark`: a coral flame with the win streak, after a name or as a chip.
 - `MatchScoreboard`: a match as a scoreboard, each team on its own line with its points per set, the winner bold and green. Session lists today's matches with it; a profile lists recent matches with the player's team on top and their rating change.
 - Team cards face each other around a dark "VS" circle; the player picked for a swap gets a green outline.
 - Scores use large +/− steppers; an invalid set turns coral with a one-line reason and Save stays disabled.

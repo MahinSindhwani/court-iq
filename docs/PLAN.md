@@ -25,7 +25,7 @@ Might add if there is time: forgot password, auto-ending sessions, reset invite 
 ```
 AppUser        uid, email
 Group          id, name, adminId, inviteCode, createdAt
-Member         uid, name, groupName, joinedAt
+Member         uid, groupId, name, groupName, joinedAt
 Session        id, startedBy, startedAt, endedAt?, open, checkedIn: List<String>, onBreak: List<String>
 MatchType      enum: singles, doubles
 SetScore       a, b
@@ -48,18 +48,18 @@ Each slice is one GitHub issue and one branch: a flow a user can see, from the s
 |---|---|---|---|---|---|
 | #3 Theme | preview | none | none | none | the preview matches the mockup |
 | #4 Sign in | Sign in (1) | `AuthViewModel`, `authStateProvider` | `AuthRepository`: `authStateChanges`, `signUp(name, email, password)`, `signIn`, `signOut` | `AuthViewModel` errors, `validateName` | sign up on the emulator; `users/{uid}` has the name |
-| #5 Groups | My groups (2), Create or join (3) | `MyGroupsViewModel`, `CreateJoinViewModel` | `GroupRepository`: `watchMyGroups`, `createGroup`, `joinWithCode`, `watchGroup`, `watchMembers` | join with a missing code | a second account joins with the code |
+| #5 Groups | My groups (2), Create or join (3) | `myGroupsViewProvider`, `CreateJoinViewModel` | `GroupRepository`: `watchMyGroups`, `createGroup`, `joinWithCode`, `watchGroup`, `watchMembers` | join with a missing code | a second account joins with the code |
 | #6 Group settings | Members and settings (11) | `GroupSettingsViewModel` | `removeMember`, `handOffAdmin`, `leaveGroup`, `deleteGroup` | the admin leaving hands off to the earliest joiner; the last player leaving deletes the group | the admin removes a member |
 | #7 Sessions | Session (4) | `SessionViewModel` | `SessionRepository`: `watchOpenSession`, `watchSessions`, `startSession`, `endSession`, `checkIn`, `checkOut`, `setBreak` | `checkIn` with the fake | two accounts see check-ins live |
 | #8 Team maker | Team maker (5) | `TeamMakerViewModel` | none new | `fairSplits`, `pickSplit`, rotation | teams re-roll and swap |
 | #9 Record a match | Record match (6) | `RecordMatchViewModel` | `MatchRepository`: `watchMatches`, `addMatch` | `isValidSet`, `matchResult` | a valid match saves; 21–20 cannot |
 | #10 Match result | Match result (7), Record match (6) to edit | `MatchResultViewModel` | `updateScore`, `deleteMatch` | `canEdit` at 4:59 and 5:01 | editing works within 5 minutes |
 | #11 Ratings | none (feeds 5, 7, 8, 9) | `ratingsProvider` | none new | `computeRatings`, `rankFor` | ratings change after a match |
-| #12 Leaderboard | Leaderboard (8) | `LeaderboardViewModel` | none new | `sortLeaderboard` order | ranks match the ratings |
-| #13 Profile | Profile (9) | `ProfileViewModel` | `AuthRepository.updateName`, `GroupRepository.updateMemberName` | none new | chart matches; rename shows in every group |
-| #15 Head-to-head | Head-to-head | `HeadToHeadViewModel` | none new | `headToHead` | records match the matches |
+| #12 Leaderboard | Leaderboard (8) | `leaderboardProvider` | none new | `sortLeaderboard` order | ranks match the ratings |
+| #13 Profile | Profile (9), Recent matches | `profileProvider`, `EditNameViewModel` | `AuthRepository.updateName`, `GroupRepository.updateMemberName` | `profileView`, renaming in every group | chart matches; rename shows in every group |
+| #15 Head-to-head | Head-to-head | `headToHeadProvider` | none new | `headToHead` | records match the matches |
 | #16 Win streaks | Leaderboard, Profile | `ratingsProvider` | none new | streak bonus | the flame shows at 3 wins |
-| #17 Stakes | Stakes (10), parts of Team maker, 6 and 7 | `StakeViewModel` | `StakeRepository`: `watchStakes`, `addStake`, `removeStake`, `markPaid` | `stakeStatus`, `stakesView` | a loser cannot mark paid |
+| #17 Stakes | Stakes (10), parts of 5, 6 and 7 | `StakeViewModel`, `stakesViewProvider` | `StakeRepository`: `watchStakes`, `addStake`, `removeStake`, `markPaid` | `stakeStatus`, `stakesView` | a loser cannot mark paid |
 
 ## Data model
 
@@ -87,11 +87,11 @@ Roles: **signed in** (any signed-in user), **self** (the uid in the path is your
 | `members/{uid}` | member; or self (to check before joining) | member; and your own docs through the collection-group query | self; `code` and `groupName` match the group (`getAfter`), `name` is your saved name (or "Unknown"), server time | self; only `name`, 1–30, and it must be your saved name | self if not the admin, or the admin when the same batch hands off or deletes the group; the admin for anyone else |
 | `sessions/{sid}` | member | member | member; `startedBy == uid`, `open == true`, `endedAt == null`, server time, `checkedIn == [uid]`; no session open in the group, and the same batch sets the group's `openSessionId` to it | member, while open; only `open`, `endedAt`, `checkedIn`, `onBreak`; one player added at a time and only a member; on a break means checked in; closing stamps the server time and clears the group's `openSessionId` in the same batch | the admin, in the batch that deletes the group |
 | `matches/{mid}` | member | member | member; `recordedBy == uid`, server time, into an open session, a valid match (below); every player a member with their member name in `names` and checked in to the session; `stakeId` null, or a stake from this session on exactly these teams with no match yet, which the same batch points at this match | the recorder within 5 minutes of `createdAt`: only `target` and `sets`, still a valid score | admin; or the recorder within 5 minutes of `createdAt` |
-| `stakes/{id}` | member | member | a player in it, in the open session; `createdBy == uid`, server time, `acceptedBy` is every player, `paid == false`, `matchId == null`, item 1–40; teams of 1 or 2 members with nobody on both | member; only `matchId`, once, in the batch that creates that match. Or a winner of its match sets only `paid` to true | its creator before a match is played for it, while the session is open; the admin in the batch that deletes the group |
+| `stakes/{id}` | member | member | a player in it, in the open session, every player checked in; `createdBy == uid`, server time, `acceptedBy` is every player, `paid == false`, `matchId == null`, item 1–40; teams of 1 or 2 members with nobody on both | member; only `matchId`, once, in the batch that creates that match. Or a winner of its match sets only `paid` to true | its creator before a match is played for it, while the session is open; the admin in the batch that deletes the group |
 
 My groups uses a collection-group query on `members` where `uid == me`; `firestore.indexes.json` holds its index.
 
-Deleting a group deletes every document under it by hand, because Firestore keeps subcollections when their parent is deleted. Each later collection (sessions, matches, stakes) must be added to that batch, and its rules must let the admin delete it then.
+Deleting a group deletes every document under it by hand, because Firestore keeps subcollections when their parent is deleted. A batch holds at most 500 writes, so matches (which the admin can delete at any time) go first in chunks; members, sessions, stakes, the invite and the group go in one last batch, because their rules let the admin delete them only together with the group.
 
 ## Rules sketch
 
@@ -202,15 +202,17 @@ Written in the same branch as the code they test, on the fake repositories. At l
 | Test | Issue |
 |---|---|
 | `AuthViewModel` sign-up and sign-in errors (fake `AuthRepository`) | #4 |
-| `FakeGroupRepository` / join view model rejects a missing invite code | #5 |
+| `CreateJoinViewModel` rejects a missing invite code; `generateCode`; My groups cards | #5 |
 | `GroupSettingsViewModel`: the admin leaving hands off to the earliest joiner; the last player leaving deletes the group | #6 |
 | `SessionViewModel.checkIn` with a `ProviderContainer` and the fake repository | #7 |
 | `fairSplits`, `pickSplit` (seeded `Random`), rotation | #8 |
 | `isValidSet`, `matchResult` | #9 |
 | `canEdit` at 4:59 and 5:01 | #10 |
 | `computeRatings`, `rankFor` boundaries | #11 |
+| `profileView`, `EditNameViewModel` renames you in every group | #13 |
 | `sortLeaderboard`: rating, then matches, then name | #12 |
 | `headToHead`, streak bonus | #15 #16 |
+| `stakeStatus`, `stakesView`, `StakeViewModel.markPaid` | #17 |
 
 Security Rules tests live in `test/rules/` (`@firebase/rules-unit-testing`, Firestore emulator): one test per allowed case in the access table and a denied test for each case a user could try. Each issue that changes `firestore.rules` adds its tests.
 

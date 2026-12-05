@@ -83,6 +83,48 @@ void main() {
     expect(ratings['ben']!.history.last.change, greaterThan(0));
   });
 
+  test('the 3rd win in a row adds 3; a draw or loss resets the streak', () {
+    const win = [SetScore(21, 15)];
+    const draw = [SetScore(21, 15), SetScore(15, 21)];
+    // The change a win would bring without a bonus, from the ratings before.
+    double plain(Map<String, double> before, Match match) =>
+        ratingChange(before['ana']!, before['ben']!, 1, closeness(match)) *
+        placementMultiplier;
+
+    final three = [for (var i = 0; i < 3; i++) _singles('ana', 'ben', win)];
+    final ana = computeRatings(three, _sessions, MatchType.singles)['ana']!;
+    final ben = computeRatings(three, _sessions, MatchType.singles)['ben']!;
+    final before = {'ana': ana.history[1].rating, 'ben': ben.history[1].rating};
+    expect(ana.streak, 3);
+    expect(
+      ana.history[2].change,
+      closeTo(plain(before, three[2]) + streakBonus, 1e-9),
+    );
+
+    final broken = computeRatings(
+      [
+        _singles('ana', 'ben', win),
+        _singles('ana', 'ben', win),
+        _singles('ana', 'ben', draw),
+      ],
+      _sessions,
+      MatchType.singles,
+    )['ana']!;
+    expect(broken.streak, 0);
+
+    final again = computeRatings(
+      [
+        _singles('ana', 'ben', win),
+        _singles('ben', 'ana', win),
+        _singles('ana', 'ben', win),
+        _singles('ana', 'ben', win),
+      ],
+      _sessions,
+      MatchType.singles,
+    )['ana']!;
+    expect(again.streak, 2);
+  });
+
   test('rankFor at each boundary', () {
     expect(rankFor(1400), Rank.shuttleLegend);
     expect(rankFor(1399.9), Rank.courtCommander);

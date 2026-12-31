@@ -1,8 +1,8 @@
-# Court IQ — Full design and decisions
+# Design
 
 Court IQ is a badminton app for a group of friends who play together. It makes fair singles or doubles teams, records matches set by set, and gives every player a rating and rank that change after each match. Players can also put a friendly stake on a match.
 
-This file holds the whole idea and the look. The course build covers only part of it: see "Assignment scope vs later" at the end, `PLAN.md` for the data model and algorithms, and GitHub issue #19 for the build order.
+This file covers how the app behaves and how it looks. Ideas that aren't built yet are under [Roadmap](#roadmap). The data model and algorithms are in [`DATA_MODEL.md`](DATA_MODEL.md).
 
 ## Roles
 
@@ -100,7 +100,7 @@ With 3 players the app suggests singles with 1 sitting out; with 5, doubles with
 - Anyone in the group can open anyone's profile: rank, rating, wins, draws and losses, recent matches and a rating history chart.
 - The chart's x-axis is the match number. Above it, a ticker shows the rating and the change since the last session (green up, coral down). Dashed lines mark the rank boundaries; touching a point shows the opponent and the change.
 - Leaderboard order: rating, then matches played, then name. The top 3 stand on a podium.
-- A profile links to Recent matches and Head-to-head, as in the mockup. Both follow the profile's Singles / Doubles switch.
+- A profile links to Recent matches and Head-to-head. Both follow the profile's Singles / Doubles switch.
 - Recent matches lists every match in that mode, newest first, under a heading for each day ("THU, NOV 26"). Each match shows the player's team on top, the winner in bold green and their rating change. Tapping one opens its result; Back returns to the list.
 - Head-to-head shows a player's record against each opponent and, in doubles, with each partner: "4W · 1D · 2L" with a green, grey and coral bar and the number of matches, most played first. Anyone in the group can open anyone's, like the profile. A doubles match counts for both opponents and the partner.
 
@@ -132,27 +132,21 @@ A stake is a friendly bet on a match. The app only keeps a record; no money move
 | Weak signal at the gym | Firestore's offline cache keeps the app working and syncs later. Ratings need no transactions because they are calculated, not stored. |
 | Odd number of players for doubles | The app suggests singles or doubles with someone sitting out. |
 
-## Assignment scope vs later
+## Roadmap
 
-| Area | In the course build | Later |
-|---|---|---|
-| Accounts and groups (core 1) | Email sign-in, many groups, invite codes, admin removes members and hands off the role, leave group with automatic handoff, delete the group | Reset invite code, rename the group |
-| Sessions (core 2) | Any member starts or ends a session, checks in self or a friend, Take a break | Auto-end after quiet hours |
-| Team maker (core 3) | Singles and doubles, balanced or random among fair splits, re-roll, manual swaps, sit-out rotation | Multiple courts at once |
-| Record a match (core 4) | Sets, targets 7/11/15/21, win by 2 with no cap, draws, 5-minute edit or delete by the recorder, admin delete | |
-| Ratings and ranks (core 5) | Elo with closeness, draws, placement, back in form, 8 ranks | |
-| Leaderboard and profile (core 6) | Toggle, Unranked and Inactive, matches played, any profile, rating chart (fl_chart) | |
-| Head-to-head (optional 1) | Opponents and partners | |
-| Stakes (optional 2) | All the rules above | Double or nothing |
-| Win streaks (optional 3) | Bonus and leaderboard mark | |
-| Offline | Firestore's built-in cache | Offline banner |
-| Accounts | Sign up with a name, edit your name | Forgot password |
-| Look | Light theme, portrait | Dark mode |
-| New modes | | King of the court, seeded round robin where top players skip round one, a court queue with "you're up next" notifications, Valorant-style placement, profile pictures |
+Not built yet:
+
+- **Accounts:** forgot password, profile pictures
+- **Groups:** reset the invite code, rename the group
+- **Sessions:** end on their own after a few quiet hours, multiple courts at once, a court queue with "you're up next" notifications
+- **Game modes:** tournaments, king of the court, seeded round robin where top players skip round one
+- **Ratings:** Valorant-style placement
+- **Stakes:** double or nothing
+- **App:** dark mode, an offline banner
 
 ## Visual design: "Clean court"
 
-Approved mockup: https://claude.ai/artifact/92WdyW99vQdbaYfSadrdrn (Session, Team maker, Record match, Leaderboard, Profile). Other screens follow the same tokens and shared widgets.
+Every screen uses the same tokens and shared widgets.
 
 | Token | Value |
 |---|---|

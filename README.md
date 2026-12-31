@@ -1,12 +1,10 @@
 # Court IQ
 
-Court IQ is a Flutter + Firebase Android app for a group of friends who play badminton together. It makes fair teams, records every match set by set, and gives everyone a rating and a rank.
+Court IQ is a Flutter + Firebase app for Android for a group of friends who play badminton together. It makes fair teams, records every match set by set, and gives everyone a rating and a rank.
 
-COMP 4768 course project, Memorial University, Fall 2026.
+This was my own idea, first built as a university course project; I moved it to this repo to keep working on it.
 
 ## Features
-
-**Core**
 
 - **Accounts and groups**: sign up with email and password, create a group or join one with a 6-letter invite code. The admin can remove players, hand over admin or delete the group.
 - **Sessions**: one open session per group for a night at the court. Players check themselves in, can check in friends without the app, and can take a break.
@@ -14,16 +12,13 @@ COMP 4768 course project, Memorial University, Fall 2026.
 - **Record matches**: scores set by set (7, 11, 15 or 21 points, win by 2). The recorder can fix the score for 5 minutes.
 - **Ratings and ranks**: separate Elo-style singles and doubles ratings. New players are Unranked until 5 matches; players who stop playing show as Inactive.
 - **Leaderboard and profiles**: the group's rankings, and each player's record, recent matches and rating chart (fl_chart).
-
-**Optional**
-
 - **Head-to-head**: your record against each opponent, and in doubles with each partner.
 - **Win streaks**: a flame for 3 or more wins in a row, with a small rating bonus.
 - **Stakes**: a friendly bet on a match that everyone agrees to. The losers owe the winners, only the winner can mark it paid, and a draw cancels it. No money goes through the app.
 
 ## Architecture
 
-MVVM, as in the course: view → view model → repository → service.
+MVVM: view → view model → repository → service.
 
 ```
 lib/
@@ -43,6 +38,10 @@ test/rules/                  Security Rules tests on the Firestore emulator
 ```
 
 Every write is checked by Firestore Security Rules (`firestore.rules`), so the app is never trusted.
+
+## Status
+
+Work in progress. What's next is in the [roadmap](docs/DESIGN.md#roadmap).
 
 ## Run
 
@@ -65,6 +64,7 @@ firebase emulators:exec --only firestore "npm --prefix test/rules test"   # need
 
 ## Docs
 
-- [`docs/PLAN.md`](docs/PLAN.md): data model, access rules and algorithms
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): layers, rules and code patterns
+- [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md): data model, access rules and algorithms
 - [`docs/DESIGN.md`](docs/DESIGN.md): product and visual design, edge cases
 - [`docs/SECURITY.md`](docs/SECURITY.md): every write, the rule that checks it, and known limits

@@ -1,24 +1,6 @@
-# Court IQ — Build plan
+# Data model, access rules and algorithms
 
-Code is due **Mon Dec 7, 11:59 p.m.** (project ZIP after `flutter clean`, release APK, repository URL). The video and the AI write-up are due Dec 8.
-
-The task list lives in GitHub: issue #19 links every issue, in order. This file holds the data model, the access table (which becomes the Security Rules), and the algorithms the issues refer to. Inside each issue the build order follows the course `build-from-spec` skill: fake repository and screen with tests first, then Firebase, then rules with emulator tests.
-
-## Scope
-
-| # | Feature | Type | Issues |
-|---|---|---|---|
-| 1 | Accounts and groups: sign up with a name, sign in, groups, invite codes, remove member, hand off admin, leave | Core | #4 #5 #6 |
-| 2 | Sessions: start or end, check in self or a friend, Take a break | Core | #7 |
-| 3 | Team maker: singles or doubles, fair split, re-roll, swap, sit-out rotation | Core | #8 |
-| 4 | Record a match: sets to 7/11/15/21, win by 2 with no cap, draws, 5-minute edit and delete by the recorder, admin delete | Core | #9 #10 |
-| 5 | Ratings and ranks: Elo with closeness, draws, placement, back in form, 8 ranks | Core | #11 |
-| 6 | Leaderboard and profile: toggle, Unranked, Inactive, any profile, rating chart (fl_chart), edit name | Core | #12 #13 |
-| O1 | Head-to-head | Optional | #15 |
-| O3 | Win streaks | Optional | #16 |
-| O2 | Stakes | Optional | #17 |
-
-Might add if there is time: forgot password, auto-ending sessions, reset invite code, rename group, dark mode, notifications, multiple courts, tournaments.
+The domain models, the Firestore data model, the access table behind `firestore.rules`, and the algorithms for teams and ratings.
 
 ## Domain models (`lib/domain/models/`)
 
@@ -39,27 +21,6 @@ Stake          id, sessionId, item, teamA, teamB, acceptedBy, createdBy, created
 ```
 
 `names` keeps each player's name on the match, so a player who left still shows up. Screens prefer the current member name.
-
-## Slices
-
-Each slice is one GitHub issue and one branch: a flow a user can see, from the screen down to the repository, with its test. Inside a slice the order is: model, fake repository, view model, view, tests; then the Firebase repository; then rules and rules tests.
-
-| Issue | Screens | View models | Repository methods | Tests | Done when |
-|---|---|---|---|---|---|
-| #3 Theme | preview | none | none | none | the preview matches the mockup |
-| #4 Sign in | Sign in (1) | `AuthViewModel`, `authStateProvider` | `AuthRepository`: `authStateChanges`, `signUp(name, email, password)`, `signIn`, `signOut` | `AuthViewModel` errors, `validateName` | sign up on the emulator; `users/{uid}` has the name |
-| #5 Groups | My groups (2), Create or join (3) | `myGroupsViewProvider`, `CreateJoinViewModel` | `GroupRepository`: `watchMyGroups`, `createGroup`, `joinWithCode`, `watchGroup`, `watchMembers` | join with a missing code | a second account joins with the code |
-| #6 Group settings | Members and settings (11) | `GroupSettingsViewModel` | `removeMember`, `handOffAdmin`, `leaveGroup`, `deleteGroup` | the admin leaving hands off to the earliest joiner; the last player leaving deletes the group | the admin removes a member |
-| #7 Sessions | Session (4) | `SessionViewModel` | `SessionRepository`: `watchOpenSession`, `watchSessions`, `startSession`, `endSession`, `checkIn`, `checkOut`, `setBreak` | `checkIn` with the fake | two accounts see check-ins live |
-| #8 Team maker | Team maker (5) | `TeamMakerViewModel` | none new | `fairSplits`, `pickSplit`, rotation | teams re-roll and swap |
-| #9 Record a match | Record match (6) | `RecordMatchViewModel` | `MatchRepository`: `watchMatches`, `addMatch` | `isValidSet`, `matchResult` | a valid match saves; 21–20 cannot |
-| #10 Match result | Match result (7), Record match (6) to edit | `MatchResultViewModel` | `updateScore`, `deleteMatch` | `canEdit` at 4:59 and 5:01 | editing works within 5 minutes |
-| #11 Ratings | none (feeds 5, 7, 8, 9) | `ratingsProvider` | none new | `computeRatings`, `rankFor` | ratings change after a match |
-| #12 Leaderboard | Leaderboard (8) | `leaderboardProvider` | none new | `sortLeaderboard` order | ranks match the ratings |
-| #13 Profile | Profile (9), Recent matches | `profileProvider`, `EditNameViewModel` | `AuthRepository.updateName`, `GroupRepository.updateMemberName` | `profileView`, renaming in every group | chart matches; rename shows in every group |
-| #15 Head-to-head | Head-to-head | `headToHeadProvider` | none new | `headToHead` | records match the matches |
-| #16 Win streaks | Leaderboard, Profile | `ratingsProvider` | none new | streak bonus | the flame shows at 3 wins |
-| #17 Stakes | Stakes (10), parts of 5, 6 and 7 | `StakeViewModel`, `stakesViewProvider` | `StakeRepository`: `watchStakes`, `addStake`, `removeStake`, `markPaid` | `stakeStatus`, `stakesView` | a loser cannot mark paid |
 
 ## Data model
 
@@ -120,8 +81,6 @@ function validSet(s, t) {
 
 Creating a group writes the group, its first member doc and its invite doc in one batch; those rules use `getAfter()`. Every create and update checks `keys().hasOnly(...)`, types and lengths.
 
-**Requests to show blocked in the video:** saving 21–20, deleting someone else's match after 5 minutes, a non-member reading a group, a non-admin changing `adminId`.
-
 ## Algorithms
 
 ### Valid set (target `t`, winner `w`, loser `l`)
@@ -152,7 +111,7 @@ Process the group's matches oldest first:
    - `M = clamp(0.6 + 0.8 * margin, 0.6, 1.4)`. 21–19 gives about 0.68; 21–5 about 1.21.
 4. `delta = 48 * M * (SA - EA)` (K = 48, so a good night usually earns a rank). Team A gets `+delta`, team B `-delta`; teammates get the same.
 5. Each player's multiplier: ×1.5 while they have fewer than 5 matches in this mode (placement); otherwise ×1.5 for the next 3 matches after missing 3+ sessions in a row (a session with at least one match in this mode where they played none). Both multipliers apply to draws too.
-6. Win streak (O3): a winner on 3+ wins in a row, counting this one, gets +3, added to that match's change. A draw or loss resets the streak to 0.
+6. Win streak: a winner on 3+ wins in a row, counting this one, gets +3, added to that match's change. A draw or loss resets the streak to 0.
 7. Keep doubles in the math; round only for display.
 
 Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's last 4 sessions that had matches in that mode.
@@ -173,47 +132,45 @@ Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's la
 ## Routes (`lib/routing/router.dart`)
 
 ```
-/groups                                  My groups (2)
-/groups/new                              Create or join (3)
-/groups/:gid/session                     Session (4)          bottom bar
-/groups/:gid/session/teams               Team maker (5)
-/groups/:gid/session/teams/record        Record match (6)
-/groups/:gid/session/matches/:mid        Match result (7)
-/groups/:gid/session/matches/:mid/edit   Record match (6), editing the score
-/groups/:gid/leaderboard                     Leaderboard (8)      bottom bar
-/groups/:gid/leaderboard/players/:uid        Profile (9) of another player, Leaderboard tab selected
+/groups                                  My groups
+/groups/new                              Create or join
+/groups/:gid/session                     Session          bottom bar
+/groups/:gid/session/teams               Team maker
+/groups/:gid/session/teams/record        Record match
+/groups/:gid/session/matches/:mid        Match result
+/groups/:gid/session/matches/:mid/edit   Record match, editing the score
+/groups/:gid/leaderboard                     Leaderboard      bottom bar
+/groups/:gid/leaderboard/players/:uid        Profile of another player, Leaderboard tab selected
 /groups/:gid/leaderboard/players/:uid/matches              Recent matches of another player
-/groups/:gid/leaderboard/players/:uid/matches/:mid[/edit]  Match result (7) from that list
-/groups/:gid/leaderboard/players/:uid/head-to-head         Head-to-head (O1) of another player
-/groups/:gid/profile                         Profile (9), your own   bottom bar
+/groups/:gid/leaderboard/players/:uid/matches/:mid[/edit]  Match result from that list
+/groups/:gid/leaderboard/players/:uid/head-to-head         Head-to-head of another player
+/groups/:gid/profile                         Profile, your own   bottom bar
 /groups/:gid/profile/matches                 Your recent matches
-/groups/:gid/profile/matches/:mid[/edit]     Match result (7) from that list
-/groups/:gid/profile/head-to-head            Your head-to-head (O1)
-/groups/:gid/profile/stakes                  Stakes (10), your own only
-/groups/:gid/session/settings            Members and settings (11)
+/groups/:gid/profile/matches/:mid[/edit]     Match result from that list
+/groups/:gid/profile/head-to-head            Your head-to-head
+/groups/:gid/profile/stakes                  Stakes, your own only
+/groups/:gid/session/settings            Members and settings
 ```
 
-The signed-out sign-in screen (1) comes from `AuthGate`, not the router, as in A3.
+The signed-out sign-in screen comes from `AuthGate`, not the router.
 
 ## Tests
 
-Written in the same branch as the code they test, on the fake repositories. At least 3 must pass; the plan has more:
+The Flutter tests run on the fake repositories:
 
-| Test | Issue |
-|---|---|
-| `AuthViewModel` sign-up and sign-in errors (fake `AuthRepository`) | #4 |
-| `CreateJoinViewModel` rejects a missing invite code; `generateCode`; My groups cards | #5 |
-| `GroupSettingsViewModel`: the admin leaving hands off to the earliest joiner; the last player leaving deletes the group | #6 |
-| `SessionViewModel.checkIn` with a `ProviderContainer` and the fake repository | #7 |
-| `fairSplits`, `pickSplit` (seeded `Random`), rotation | #8 |
-| `isValidSet`, `matchResult` | #9 |
-| `canEdit` at 4:59 and 5:01 | #10 |
-| `computeRatings`, `rankFor` boundaries | #11 |
-| `profileView`, `EditNameViewModel` renames you in every group | #13 |
-| `sortLeaderboard`: rating, then matches, then name | #12 |
-| `headToHead`, streak bonus | #15 #16 |
-| `stakeStatus`, `stakesView`, `StakeViewModel.markPaid` | #17 |
+- `AuthViewModel` sign-up and sign-in errors (fake `AuthRepository`)
+- `CreateJoinViewModel` rejects a missing invite code; `generateCode`; My groups cards
+- `GroupSettingsViewModel`: the admin leaving hands off to the earliest joiner; the last player leaving deletes the group
+- `SessionViewModel.checkIn` with a `ProviderContainer` and the fake repository
+- `fairSplits`, `pickSplit` (seeded `Random`), rotation
+- `isValidSet`, `matchResult`
+- `canEdit` at 4:59 and 5:01
+- `computeRatings`, `rankFor` boundaries
+- `profileView`, `EditNameViewModel` renames you in every group
+- `sortLeaderboard`: rating, then matches, then name
+- `headToHead`, streak bonus
+- `stakeStatus`, `stakesView`, `StakeViewModel.markPaid`
 
-Security Rules tests live in `test/rules/` (`@firebase/rules-unit-testing`, Firestore emulator): one test per allowed case in the access table and a denied test for each case a user could try. Each issue that changes `firestore.rules` adds its tests.
+Security Rules tests live in `test/rules/` (`@firebase/rules-unit-testing`, Firestore emulator): one test per allowed case in the access table and a denied test for each case a user could try. Every change to `firestore.rules` adds its tests.
 
-Every write the app makes, the rule that checks it, and the requests the rules block are listed in `docs/SECURITY.md`.
+Every write the app makes, the rule that checks it, and the requests the rules block are listed in [`SECURITY.md`](SECURITY.md).

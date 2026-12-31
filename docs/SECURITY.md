@@ -1,6 +1,6 @@
 # Security
 
-How Court IQ keeps its data safe, for the video and the write-up. The rules are in `firestore.rules` and their tests in `test/rules/`.
+How Court IQ keeps its data safe. The rules are in `firestore.rules` and their tests in `test/rules/`.
 
 ## The idea
 
@@ -36,7 +36,7 @@ Some writes only make sense together, so the app sends them as one batch and the
 
 **Reads:** only members read a group and everything in it. Your own member docs can be found across groups (My groups). An invite can be read by code but never listed, so the only way into a group is knowing its code. A user's name can be read by uid but users can't be listed.
 
-## Requests the rules block (for the video)
+## Requests the rules block
 
 Each one has an emulator test with this name in `test/rules/`.
 
@@ -55,15 +55,12 @@ Each one has an emulator test with this name in `test/rules/`.
 | Mark a stake paid as the loser | The winners come from the stake's match | `a loser cannot mark their own stake paid` |
 | Point a stake at a different match to change who won | A stake gets its match once, in the batch that saves it | `a stake cannot be pointed at a match on its own`, `marking paid cannot change the match or anything else` |
 
-To show one live, run the rules tests (below) and point at the test, or try the request in the Firebase console's Rules Playground.
+To see one, run the rules tests (below) and point at the test, or try the request in the Firebase console's Rules Playground.
 
-## Fixed in the security check (#14)
+## Problems found and fixed
 
 - **Two sessions open at once.** Before, two people tapping Start at the same moment (or anyone writing directly) could open two sessions, splitting check-ins and matches. Now the group stores its one open session (`openSessionId`). Starting a session must set it in the same batch while it's empty, and ending the session must clear it. Rules can't search for other open sessions, so this pointer is how they know.
 - **Matches with players who aren't there.** Before, any member could record a match between any members in one step, for example fake wins against someone at home to lower their rating. Now every player in a new match must be checked in to the session. Someone determined could still check a friend in first (a designed feature), so this makes faking a match take extra steps that everyone can see in the session, rather than making it impossible; see Known limits.
-
-## Fixed in the stakes check (#17)
-
 - **Choosing which match a stake counts.** At first, Mark paid sent the match id, and two matches could name one stake, so a winner of either could pick the result that suited them. Now a stake gets exactly one match, in the batch that saves that match, and Mark paid reads the match from the stake.
 
 ## Known limits
@@ -72,8 +69,8 @@ Accepted on purpose, for a group of friends:
 
 - **A modified app could delete a group without deleting every member doc.** Rules have no loops, so they can't check that every member is gone. The app always deletes everything in one batch; a left-over member doc only points at a group that no longer exists.
 - **Any member can end the session or check out a friend.** This is by design (DESIGN.md), so the group isn't stuck when the starter leaves.
-- **A recorded match is trusted once it's saved.** Members can record matches for others. A member could check in an absent friend, record a fake match against them, and check them out again; the rules can't tell this from a real match. It shows in the session for everyone, and the admin can delete the match at any time (the recorder within 5 minutes). Fully closing this would mean removing "check in a friend" (a feature in the approved proposal) or making opponents confirm every result; I kept the feature, which is why the auditor scored the rules 4 out of 5 rather than 5.
-- **Groups made before #14 with a session already open** look like they have no open session, so one more could be started. Both can still be ended, and ending the old one once after the update fixes it for good.
+- **A recorded match is trusted once it's saved.** Members can record matches for others. A member could check in an absent friend, record a fake match against them, and check them out again; the rules can't tell this from a real match. It shows in the session for everyone, and the admin can delete the match at any time (the recorder within 5 minutes). Fully closing this would mean removing "check in a friend" or making opponents confirm every result; I kept the feature.
+- **Groups made before `openSessionId` was added, with a session already open,** look like they have no open session, so one more could be started. Both can still be ended, and ending the old one once after the update fixes it for good.
 - **The player holding the phone vouches for everyone.** A stake lists every player as agreed because they said so out loud; the rules can't check that. Each player sees it on the Team maker and Record match before the match, and the creator can remove it until then.
 - **A score edit can change who owes after a stake is marked paid.** The recorder has 5 minutes to fix a score; the stake follows the new result.
 - **A stake whose match the admin deletes can't be paid.** It shows as cancelled once the session ends.
@@ -85,4 +82,4 @@ Accepted on purpose, for a group of friends:
 firebase emulators:exec --only firestore "npm --prefix test/rules test"
 ```
 
-168 tests run against the local Firestore emulator: each allowed case, and a denied test for each thing a user could try. `flutter test` runs 35 tests of the pure logic, view models and shared widgets, on fake repositories. The rules were also checked with the course's `firebase-security-rules-auditor` skill. In #14 it scored them 4 out of 5, because of "A recorded match is trusted once it's saved" and the groups made before #14 (Known limits). In #17 it found the stake hole above, which was fixed; the stake limits above are accepted. A code review of the whole app found two more problems, both fixed: an old open session could get stuck open once a newer one started, and a match could fail to save with an unclear message if a player checked out before the score was saved (the app now says who checked out).
+168 tests run against the local Firestore emulator: each allowed case, and a denied test for each thing a user could try. `flutter test` runs 35 tests of the pure logic, view models and shared widgets, on fake repositories.

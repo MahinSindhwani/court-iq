@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Data model (docs/PLAN.md):
+// Data model (docs/DATA_MODEL.md):
 //   users/{uid}                 name
 //   invites/{code}              groupId, groupName
 //   groups/{gid}                name, adminId, inviteCode, createdAt,

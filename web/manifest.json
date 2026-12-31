@@ -1,11 +1,11 @@
 {
-    "name": "courtiq",
-    "short_name": "courtiq",
+    "name": "Court IQ",
+    "short_name": "Court IQ",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Fair teams, match scores and ratings for badminton groups.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

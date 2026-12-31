@@ -142,6 +142,7 @@ Not built yet:
 - **Game modes:** tournaments, king of the court, seeded round robin where top players skip round one
 - **Ratings:** Valorant-style placement
 - **Stakes:** double or nothing
+- **Platforms:** an iPhone app, and a web version that can be added to the iPhone home screen
 - **App:** dark mode, an offline banner
 
 ## Visual design: "Clean court"
@@ -155,7 +156,7 @@ Every screen uses the same tokens and shared widgets.
 | Primary (court green) | `#1F6F4A`; tint `#DCEFE3` |
 | Coral | fill `#E5674B`; text `#C4472C`. Losses, rating drops, destructive actions |
 | Text | `#1C1F1D`; secondary `#6B716D` |
-| Font | Roboto (the Android default); tabular figures for numbers |
+| Font | Roboto; tabular figures for numbers |
 | Theme | Material 3, light only, portrait only |
 
 Rank badges are tinted pills:
@@ -183,4 +184,4 @@ Shared pieces (in `lib/ui/core/`):
 - Team cards face each other around a dark "VS" circle; the player picked for a swap gets a green outline.
 - Scores use large +/− steppers; an invalid set turns coral with a one-line reason and Save stays disabled.
 - Unranked players show a progress bar to 5 games; inactive players are greyed out.
-- App icon: an Android adaptive icon, a large white shuttle on a full court-green background, so it fills the launcher's shape. App label: Court IQ.
+- App icon: a large white shuttle on a full court-green background. On Android it's an adaptive icon, so it fills the launcher's shape; iOS and web still need it. App label: Court IQ.

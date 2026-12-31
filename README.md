@@ -1,6 +1,6 @@
 # Court IQ
 
-Court IQ is a Flutter + Firebase app for Android for a group of friends who play badminton together. It makes fair teams, records every match set by set, and gives everyone a rating and a rank.
+Court IQ is a Flutter + Firebase app for groups of friends who play badminton together, on iPhone, Android and the web. It makes fair teams, records every match set by set, and gives everyone a rating and a rank.
 
 This was my own idea, first built as a university course project; I moved it to this repo to keep working on it.
 
@@ -43,13 +43,20 @@ Every write is checked by Firestore Security Rules (`firestore.rules`), so the a
 
 Work in progress. What's next is in the [roadmap](docs/DESIGN.md#roadmap).
 
+| Platform | Status |
+|---|---|
+| Android | Working |
+| Web | Runs in the browser; adding it to the iPhone home screen is in progress |
+| iOS | In progress; Firebase isn't set up for it yet |
+
 ## Run
 
 ```
 flutter pub get
-flutter run                      # Android emulator or phone
-flutter run -d chrome            # quick checks on the web
-flutter build apk --release
+flutter run                      # connected phone, emulator or simulator
+flutter run -d chrome            # web
+flutter build apk --release      # Android
+flutter build web                # web
 ```
 
 ## Test

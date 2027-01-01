@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/dialogs.dart';
 import '../../core/theme.dart';
 import '../../auth/view_models/auth_view_model.dart';
 import '../view_models/profile_view_model.dart';
@@ -39,16 +40,16 @@ class _EditNameDialogState extends ConsumerState<EditNameDialog> {
   Widget build(BuildContext context) {
     final state = ref.watch(editNameViewModelProvider);
     final error = _problem ?? (state.hasError ? '${state.error}' : null);
-    const font = TextStyle(fontFamily: appFont);
-    return CupertinoAlertDialog(
-      title: const Text('Edit name', style: font),
+    return Alert(
+      title: 'Edit name',
       content: Column(
         children: [
           Text(
             error ?? 'Changes your name in every group.',
             style: error == null
-                ? font
-                : font.copyWith(color: context.colors.coralText),
+                ? null
+                : TextStyle(color: context.colors.coralText),
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 14),
           Semantics(
@@ -67,16 +68,15 @@ class _EditNameDialogState extends ConsumerState<EditNameDialog> {
         ],
       ),
       actions: [
-        CupertinoDialogAction(
-          textStyle: font,
+        (
+          label: 'Cancel',
+          destructive: false,
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
         ),
-        CupertinoDialogAction(
-          isDefaultAction: true,
-          textStyle: font,
+        (
+          label: 'Save',
+          destructive: false,
           onPressed: state.isLoading ? null : _save,
-          child: const Text('Save'),
         ),
       ],
     );

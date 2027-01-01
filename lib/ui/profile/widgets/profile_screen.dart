@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/dialogs.dart';
 import '../../core/page_scaffold.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../auth/view_models/auth_view_model.dart';
@@ -170,8 +171,8 @@ class _Header extends StatelessWidget {
                       icon: const Icon(CupertinoIcons.square_pencil, size: 20),
                       tooltip: 'Edit name',
                       color: context.colors.textSecondary,
-                      onPressed: () => showCupertinoDialog<void>(
-                        context: context,
+                      onPressed: () => showAlertDialog<void>(
+                        context,
                         builder: (_) => EditNameDialog(name: profile.name),
                       ),
                     ),

@@ -34,6 +34,7 @@
   },
   "hosting": {
     "public": "build/web",
+    "predeploy": "dart run tool/list_web_files.dart",
     "ignore": [
       "firebase.json",
       "**/.*"

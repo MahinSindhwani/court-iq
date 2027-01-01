@@ -21,6 +21,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  crypto: ^3.0.8
 
 flutter:
   uses-material-design: true
@@ -28,5 +29,9 @@ flutter:
     - assets/fonts/Inter-LICENSE.txt
   fonts:
     - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    # Without a font of this name, the web version downloads Roboto.
+    - family: Roboto
       fonts:
         - asset: assets/fonts/Inter.ttf

@@ -65,16 +65,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               padding: pagePadding(context, top: 24, side: 24, width: 448),
               children: [
                 const SizedBox(height: 32),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    width: 64,
-                    height: 64,
-                    excludeFromSemantics: true,
-                  ),
-                ),
-                const SizedBox(height: 20),
                 Text('Court IQ', style: text.headlineSmall),
                 const SizedBox(height: 4),
                 Text(

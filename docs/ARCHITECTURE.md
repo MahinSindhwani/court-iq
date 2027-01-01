@@ -10,7 +10,7 @@ Court IQ uses MVVM: view → view model → repository → service. State is Riv
 4. All app data goes through a repository, the single owner of that data: an abstract class with a fake (in-memory) and a Firebase version. Views never call repositories.
 5. Services wrap outside data sources, one per Firebase product: `AuthService` and `FirestoreService`. They hold no state.
 6. Allowed calls: view → view model → repository → service. A repository never calls another repository; when a feature needs data from two, its view model combines them.
-7. Sign-in state picks the start screen through an `AuthGate` widget, not a router redirect.
+7. Every route's page is wrapped in `AuthGate`, which shows the sign-in screen in its place while signed out. There is no router redirect, so the address survives a reload and a sign-in.
 
 ## Code patterns
 

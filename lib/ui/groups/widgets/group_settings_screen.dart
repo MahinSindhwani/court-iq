@@ -20,13 +20,16 @@ class GroupSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsAsync = ref.watch(groupSettingsProvider(groupId));
+    // Deleting the group takes the settings away before the command is done.
+    final busy = ref.watch(groupSettingsViewModelProvider(groupId)).isLoading;
     // The session page below keeps the group loaded, so the name is ready.
     final name = ref.watch(groupProvider(groupId)).value?.name ?? '';
     return Scaffold(
       appBar: AppBar(title: Text(name)),
       body: settingsAsync.when(
         loading: () => const Loading(),
-        error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
+        error: (error, stackTrace) =>
+            busy ? const Loading() : Center(child: ErrorMessage(error: error)),
         data: (settings) => _Body(groupId: groupId, settings: settings),
       ),
     );
@@ -39,7 +42,13 @@ class _Body extends ConsumerWidget {
   final String groupId;
   final GroupSettings settings;
 
+  // This body is gone once the group is, so the router and the command are
+  // taken before waiting.
   Future<void> _leave(BuildContext context, WidgetRef ref) async {
+    final router = GoRouter.of(context);
+    final viewModel = ref.read(
+      groupSettingsViewModelProvider(groupId).notifier,
+    );
     final confirmed = await confirmDialog(
       context,
       title: 'Leave ${settings.name}?',
@@ -47,13 +56,14 @@ class _Body extends ConsumerWidget {
       action: 'Leave',
     );
     if (!confirmed) return;
-    final left = await ref
-        .read(groupSettingsViewModelProvider(groupId).notifier)
-        .leave();
-    if (left && context.mounted) context.go('/groups');
+    if (await viewModel.leave()) router.go('/groups');
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final router = GoRouter.of(context);
+    final viewModel = ref.read(
+      groupSettingsViewModelProvider(groupId).notifier,
+    );
     final confirmed = await confirmDialog(
       context,
       title: 'Delete ${settings.name}?',
@@ -61,10 +71,7 @@ class _Body extends ConsumerWidget {
       action: 'Delete',
     );
     if (!confirmed) return;
-    final deleted = await ref
-        .read(groupSettingsViewModelProvider(groupId).notifier)
-        .deleteGroup();
-    if (deleted && context.mounted) context.go('/groups');
+    if (await viewModel.deleteGroup()) router.go('/groups');
   }
 
   @override

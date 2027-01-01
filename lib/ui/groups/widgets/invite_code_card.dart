@@ -8,10 +8,15 @@ class InviteCodeCard extends StatelessWidget {
   final String code;
 
   Future<void> _copy(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: code));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Code copied.')));
+    final messenger = ScaffoldMessenger.of(context);
+    var message = 'Code copied.';
+    try {
+      await Clipboard.setData(ClipboardData(text: code));
+    } catch (_) {
+      // A browser can refuse access to the clipboard.
+      message = "Couldn't copy it. The code is $code.";
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

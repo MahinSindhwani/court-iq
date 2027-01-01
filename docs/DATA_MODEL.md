@@ -152,7 +152,7 @@ Unranked: fewer than 5 matches in the mode. Inactive: no match in the group's la
 /groups/:gid/session/settings            Members and settings
 ```
 
-The signed-out sign-in screen comes from `AuthGate`, not the router.
+The signed-out sign-in screen comes from `AuthGate`, which wraps every page.
 
 ## Tests
 

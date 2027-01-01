@@ -29,6 +29,13 @@ class _CreateJoinScreenState extends ConsumerState<CreateJoinScreen> {
     super.dispose();
   }
 
+  // The address can change the mode while the screen stays open.
+  @override
+  void didUpdateWidget(CreateJoinScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.join != widget.join) _joining = widget.join;
+  }
+
   /// Starts the other mode with empty fields and no old errors.
   void _switchMode(bool joining) {
     _name.clear();
@@ -39,6 +46,7 @@ class _CreateJoinScreenState extends ConsumerState<CreateJoinScreen> {
   }
 
   Future<void> _submit() async {
+    if (ref.read(createJoinViewModelProvider).isLoading) return;
     if (!_formKey.currentState!.validate()) return;
     final viewModel = ref.read(createJoinViewModelProvider.notifier);
     if (!_joining) {
@@ -82,6 +90,7 @@ class _CreateJoinScreenState extends ConsumerState<CreateJoinScreen> {
                       ),
                       textCapitalization: TextCapitalization.characters,
                       maxLength: 6,
+                      onFieldSubmitted: (_) => _submit(),
                       validator: validateCode,
                     )
                   else
@@ -91,6 +100,7 @@ class _CreateJoinScreenState extends ConsumerState<CreateJoinScreen> {
                         labelText: 'Group name',
                       ),
                       textCapitalization: TextCapitalization.words,
+                      onFieldSubmitted: (_) => _submit(),
                       validator: validateGroupName,
                     ),
                   const SizedBox(height: 16),

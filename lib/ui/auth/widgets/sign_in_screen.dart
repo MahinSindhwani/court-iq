@@ -28,6 +28,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   void _submit() {
+    if (ref.read(authViewModelProvider).isLoading) return;
     if (!_formKey.currentState!.validate()) return;
     final auth = ref.read(authViewModelProvider.notifier);
     if (_creating) {
@@ -56,63 +57,76 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       body: SafeArea(
         child: Form(
           key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              const SizedBox(height: 48),
-              Text('Court IQ', style: text.headlineSmall),
-              const SizedBox(height: 4),
-              Text(
-                _creating
-                    ? 'Create your account.'
-                    : 'Sign in to see your groups.',
-                style: text.bodySmall,
-              ),
-              const SizedBox(height: 32),
-              if (_creating) ...[
-                TextFormField(
-                  controller: _name,
-                  decoration: const InputDecoration(labelText: 'Name'),
-                  textCapitalization: TextCapitalization.words,
-                  validator: validateName,
-                ),
-                const SizedBox(height: 12),
-              ],
-              TextFormField(
-                controller: _email,
-                decoration: const InputDecoration(labelText: 'Email'),
-                keyboardType: TextInputType.emailAddress,
-                validator: validateEmail,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _password,
-                decoration: const InputDecoration(labelText: 'Password'),
-                obscureText: true,
-                validator: validatePassword,
-              ),
-              const SizedBox(height: 16),
-              if (authAsync.hasError) ...[
-                ErrorMessage(error: authAsync.error!),
-                const SizedBox(height: 12),
-              ],
-              if (authAsync.isLoading)
-                const Loading()
-              else
-                FilledButton(
-                  onPressed: _submit,
-                  child: Text(_creating ? 'Create account' : 'Sign in'),
-                ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: authAsync.isLoading ? null : _switchMode,
-                child: Text(
+          child: AutofillGroup(
+            child: ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                const SizedBox(height: 48),
+                Text('Court IQ', style: text.headlineSmall),
+                const SizedBox(height: 4),
+                Text(
                   _creating
-                      ? 'Have an account? Sign in'
-                      : 'New here? Create an account',
+                      ? 'Create your account.'
+                      : 'Sign in to see your groups.',
+                  style: text.bodySmall,
                 ),
-              ),
-            ],
+                const SizedBox(height: 32),
+                if (_creating) ...[
+                  TextFormField(
+                    controller: _name,
+                    decoration: const InputDecoration(labelText: 'Name'),
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.name],
+                    validator: validateName,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextFormField(
+                  controller: _email,
+                  decoration: const InputDecoration(labelText: 'Email'),
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  validator: validateEmail,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _password,
+                  decoration: const InputDecoration(labelText: 'Password'),
+                  obscureText: true,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: [
+                    _creating
+                        ? AutofillHints.newPassword
+                        : AutofillHints.password,
+                  ],
+                  onFieldSubmitted: (_) => _submit(),
+                  validator: validatePassword,
+                ),
+                const SizedBox(height: 16),
+                if (authAsync.hasError) ...[
+                  ErrorMessage(error: authAsync.error!),
+                  const SizedBox(height: 12),
+                ],
+                if (authAsync.isLoading)
+                  const Loading()
+                else
+                  FilledButton(
+                    onPressed: _submit,
+                    child: Text(_creating ? 'Create account' : 'Sign in'),
+                  ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: authAsync.isLoading ? null : _switchMode,
+                  child: Text(
+                    _creating
+                        ? 'Have an account? Sign in'
+                        : 'New here? Create an account',
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

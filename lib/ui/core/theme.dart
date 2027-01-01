@@ -45,6 +45,8 @@ final appTheme = ThemeData(
     secondary: AppColors.green,
     error: AppColors.coralText,
     errorContainer: AppColors.coralTint,
+    // Fields with an error use this while the mouse is over them.
+    onErrorContainer: AppColors.coralText,
     surface: AppColors.card,
     onSurface: AppColors.text,
     onSurfaceVariant: AppColors.textSecondary,

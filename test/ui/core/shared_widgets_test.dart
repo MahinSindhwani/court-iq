@@ -10,6 +10,10 @@ void main() {
     expect(initials('Arjun'), 'AR');
     expect(initials('J'), 'J');
     expect(initials('   '), '?');
+    expect(initials('🏸 Zoe'), 'ZO');
+    expect(initials('Zoe 🏸 Park'), 'ZP');
+    expect(initials('🏸'), '🏸');
+    expect(initials('Éric Ünal'), 'ÉÜ');
   });
 
   testWidgets('DeltaChip shows a sign for gains and drops', (tester) async {

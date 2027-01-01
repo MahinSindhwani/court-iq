@@ -32,8 +32,12 @@ class RecordMatchScreen extends ConsumerWidget {
         .read(recordMatchViewModelProvider(_key).notifier)
         .save();
     if (!saved || !context.mounted) return;
-    context.go(
-      matchId == null ? '/groups/$groupId/session' : '$from/matches/$matchId',
+    // Replaces the form in the browser's history, so Back doesn't reopen it.
+    Router.neglect(
+      context,
+      () => context.go(
+        matchId == null ? '/groups/$groupId/session' : '$from/matches/$matchId',
+      ),
     );
   }
 

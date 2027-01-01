@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 
+import '../ui/auth/widgets/auth_gate.dart';
+import '../ui/core/not_found_screen.dart';
 import '../ui/groups/widgets/create_join_screen.dart';
 import '../ui/groups/widgets/group_settings_screen.dart';
 import '../ui/groups/widgets/my_groups_screen.dart';
@@ -16,33 +18,34 @@ import '../ui/teams/widgets/team_maker_screen.dart';
 
 final router = GoRouter(
   initialLocation: '/groups',
+  errorBuilder: (context, state) => const NotFoundScreen(),
   routes: [
-    GoRoute(
+    _page(
       path: '/groups',
       builder: (context, state) => const MyGroupsScreen(),
       routes: [
-        GoRoute(
+        _page(
           path: 'new',
           builder: (context, state) => CreateJoinScreen(
             join: state.uri.queryParameters['mode'] == 'join',
           ),
         ),
-        GoRoute(
+        _page(
           path: ':gid/session',
           builder: (context, state) =>
               SessionScreen(groupId: state.pathParameters['gid']!),
           routes: [
-            GoRoute(
+            _page(
               path: 'settings',
               builder: (context, state) =>
                   GroupSettingsScreen(groupId: state.pathParameters['gid']!),
             ),
-            GoRoute(
+            _page(
               path: 'teams',
               builder: (context, state) =>
                   TeamMakerScreen(groupId: state.pathParameters['gid']!),
               routes: [
-                GoRoute(
+                _page(
                   path: 'record',
                   builder: (context, state) =>
                       RecordMatchScreen(groupId: state.pathParameters['gid']!),
@@ -52,14 +55,14 @@ final router = GoRouter(
             _matchRoutes((gid, _) => '/groups/$gid/session'),
           ],
         ),
-        GoRoute(
+        _page(
           path: ':gid/leaderboard',
           builder: (context, state) =>
               LeaderboardScreen(groupId: state.pathParameters['gid']!),
           routes: [
             // Another player's profile, under the leaderboard so its tab
             // stays selected and Back returns to it.
-            GoRoute(
+            _page(
               path: 'players/:uid',
               builder: (context, state) => ProfileScreen(
                 groupId: state.pathParameters['gid']!,
@@ -69,13 +72,13 @@ final router = GoRouter(
             ),
           ],
         ),
-        GoRoute(
+        _page(
           path: ':gid/profile',
           builder: (context, state) =>
               ProfileScreen(groupId: state.pathParameters['gid']!),
           routes: [
             ..._profileRoutes(),
-            GoRoute(
+            _page(
               path: 'stakes',
               builder: (context, state) =>
                   StakesScreen(groupId: state.pathParameters['gid']!),
@@ -87,10 +90,21 @@ final router = GoRouter(
   ],
 );
 
+/// A route whose page asks for a sign-in first.
+GoRoute _page({
+  required String path,
+  required GoRouterWidgetBuilder builder,
+  List<RouteBase> routes = const [],
+}) => GoRoute(
+  path: path,
+  builder: (context, state) => AuthGate(child: builder(context, state)),
+  routes: routes,
+);
+
 /// Recent matches and Head-to-head, under a profile: yours without a `uid`,
 /// anyone else's with one. A match opened from the list returns to it.
 List<GoRoute> _profileRoutes() => [
-  GoRoute(
+  _page(
     path: 'matches',
     builder: (context, state) => RecentMatchesScreen(
       groupId: state.pathParameters['gid']!,
@@ -104,7 +118,7 @@ List<GoRoute> _profileRoutes() => [
       ),
     ],
   ),
-  GoRoute(
+  _page(
     path: 'head-to-head',
     builder: (context, state) => HeadToHeadScreen(
       groupId: state.pathParameters['gid']!,
@@ -118,7 +132,7 @@ List<GoRoute> _profileRoutes() => [
 GoRoute _matchRoutes(
   String Function(String gid, GoRouterState state) from, {
   String path = 'matches/:mid',
-}) => GoRoute(
+}) => _page(
   path: path,
   builder: (context, state) => MatchResultScreen(
     groupId: state.pathParameters['gid']!,
@@ -126,7 +140,7 @@ GoRoute _matchRoutes(
     from: from(state.pathParameters['gid']!, state),
   ),
   routes: [
-    GoRoute(
+    _page(
       path: 'edit',
       builder: (context, state) => RecordMatchScreen(
         groupId: state.pathParameters['gid']!,

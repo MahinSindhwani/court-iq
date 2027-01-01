@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/repositories/firebase_match_repository.dart';
@@ -13,6 +14,7 @@ import '../../../domain/models/member.dart';
 import '../../../domain/models/session.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../core/keep_data.dart';
+import '../../core/player_avatar.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../../ranks/view_models/ratings_view_model.dart';
 import '../../record/view_models/record_match_view_model.dart';
@@ -211,8 +213,10 @@ Map<String, String> matchNames(Match match, Map<String, String> names) => {
 /// "Priya S.": first name and last initial, so teams fit on one line. A
 /// one-word name stays as it is.
 String shortName(String name) {
-  final words = name.trim().split(RegExp(r'\s+'));
-  return words.length == 1 ? words.first : '${words.first} ${words.last[0]}.';
+  final words = nameWords(name);
+  return words.length < 2
+      ? words.firstOrNull ?? name
+      : '${words.first} ${words.last.characters.first}.';
 }
 
 Map<String, String> shortNames(Map<String, String> names) =>

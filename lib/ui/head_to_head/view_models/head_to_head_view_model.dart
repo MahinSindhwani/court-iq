@@ -65,6 +65,7 @@ HeadToHead headToHead(List<Match> matches, String uid, MatchType type) {
 class HeadToHeadRow {
   const HeadToHeadRow({
     required this.name,
+    required this.fullName,
     required this.wins,
     required this.draws,
     required this.losses,
@@ -73,6 +74,9 @@ class HeadToHeadRow {
   });
 
   final String name;
+
+  /// For the avatar, whose colour comes from the whole name.
+  final String fullName;
 
   /// "4W", "1D", "2L"
   final String wins;
@@ -94,7 +98,7 @@ class HeadToHeadView {
     required this.empty,
   });
 
-  /// The player whose record this is, "Mahin S."
+  /// The player whose record this is, "Mahin Sindhwani"
   final String name;
   final List<HeadToHeadRow> against;
 
@@ -115,13 +119,14 @@ HeadToHeadView headToHeadView({
 
   // A player who left keeps the name saved on their last match.
   final saved = {for (final match in matches) ...match.names};
-  String name(String id) => shortName(names[id] ?? saved[id] ?? 'Unknown');
+  String name(String id) => names[id] ?? saved[id] ?? 'Unknown';
 
   List<HeadToHeadRow> rows(Map<String, PlayerRecord> records) =>
       [
         for (final MapEntry(key: id, value: record) in records.entries)
           HeadToHeadRow(
-            name: name(id),
+            name: shortName(name(id)),
+            fullName: name(id),
             wins: '${record.wins}W',
             draws: '${record.draws}D',
             losses: '${record.losses}L',
@@ -147,6 +152,7 @@ final headToHeadProvider = FutureProvider.autoDispose
     .family<HeadToHeadView, ProfileKey>((ref, key) async {
       final members = await ref.watch(membersProvider(key.groupId).future);
       final matches = await ref.watch(matchesProvider(key.groupId).future);
+      requirePlayer(key.uid, members, matches);
       return headToHeadView(
         uid: key.uid,
         mode: ref.watch(ratingModeProvider),

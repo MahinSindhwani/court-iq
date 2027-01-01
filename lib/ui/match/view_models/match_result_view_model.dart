@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/repositories/firebase_match_repository.dart';
@@ -154,6 +156,7 @@ MatchResultView matchResultView(
   final nameB = teamName(match.teamB, short);
   final result = matchResult(match.sets);
   final wonA = match.sets.where((set) => set.a > set.b).length;
+  final wonB = match.sets.length - wonA;
   final type = match.type == MatchType.singles ? 'Singles' : 'Doubles';
   return MatchResultView(
     title: switch (result) {
@@ -163,7 +166,7 @@ MatchResultView matchResultView(
     },
     subtitle:
         '$type · to ${match.target} · '
-        'Sets won $wonA–${match.sets.length - wonA}',
+        'Sets won ${max(wonA, wonB)}–${min(wonA, wonB)}',
     draw: result == MatchResult.draw,
     playersA: [for (final uid in match.teamA) player(uid)],
     playersB: [for (final uid in match.teamB) player(uid)],

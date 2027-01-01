@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/repositories/firebase_auth_repository.dart';
 import '../../../data/repositories/firebase_group_repository.dart';
+import '../../../data/repositories/group_repository.dart';
 import '../../../domain/models/match.dart';
 import '../../../domain/models/match_type.dart';
 import '../../../domain/models/member.dart';
@@ -138,6 +139,8 @@ ProfileView profileView({
   required PlayerRating? rating,
 }) {
   final names = {for (final member in members) member.uid: member.name};
+  // A player who left keeps the name saved on their last match.
+  final saved = {for (final match in matches) ...match.names};
   final byId = {for (final match in matches) match.id: match};
   final history = rating?.history ?? const <RatingPoint>[];
   final played = rating?.matches ?? 0;
@@ -191,7 +194,7 @@ ProfileView profileView({
   final current = rating?.rating ?? startingRating;
 
   return ProfileView(
-    name: names[uid] ?? 'Unknown',
+    name: names[uid] ?? saved[uid] ?? 'Unknown',
     isMe: uid == me,
     rank: played < placementMatches ? null : rankFor(current),
     status: played < placementMatches
@@ -254,12 +257,22 @@ List<MatchDay> _days(
   return days;
 }
 
+/// A link can name someone who was never in the group. A player who left
+/// still has their matches.
+void requirePlayer(String uid, List<Member> members, List<Match> matches) {
+  final known =
+      members.any((member) => member.uid == uid) ||
+      matches.any((match) => match.players.contains(uid));
+  if (!known) throw const GroupException('Player not found.');
+}
+
 typedef ProfileKey = ({String groupId, String uid});
 
 final profileProvider = FutureProvider.autoDispose
     .family<ProfileView, ProfileKey>((ref, key) async {
       final members = await ref.watch(membersProvider(key.groupId).future);
       final matches = await ref.watch(matchesProvider(key.groupId).future);
+      requirePlayer(key.uid, members, matches);
       final ratings = await ref.watch(ratingsProvider(key.groupId).future);
       final mode = ref.watch(ratingModeProvider);
       return profileView(

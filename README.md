@@ -24,7 +24,8 @@ MVVM: view → view model → repository → service.
 
 ```
 lib/
-  main.dart                  Firebase, ProviderScope, AuthGate
+  main.dart                  Firebase, ProviderScope
+  app.dart                   Theme, router, sign-out
   routing/router.dart        every route (go_router)
   data/
     services/                the only Firebase code: AuthService, FirestoreService

@@ -136,14 +136,14 @@ A stake is a friendly bet on a match. The app only keeps a record; no money move
 
 Not built yet:
 
-- **Accounts:** forgot password, profile pictures
-- **Groups:** reset the invite code, rename the group
-- **Sessions:** end on their own after a few quiet hours, multiple courts at once, a court queue with "you're up next" notifications
+- **Accounts:** forgot password, Google sign-in, deleting your account, profile pictures
+- **Groups:** invite links, guest players, reset the invite code, rename the group
+- **Sessions:** end on their own after a few quiet hours, multiple courts at once, a court queue with "you're up next" notifications, a recap to share after the night
 - **Game modes:** tournaments, king of the court, seeded round robin where top players skip round one
 - **Ratings:** Valorant-style placement
 - **Stakes:** double or nothing
-- **Platforms:** an iPhone app, and a web version that can be added to the iPhone home screen
-- **App:** dark mode, an offline banner
+- **Platforms:** an iPhone app
+- **App:** an offline banner
 
 ## Visual design: "Clean court"
 

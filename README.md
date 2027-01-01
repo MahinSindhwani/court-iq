@@ -2,21 +2,58 @@
 
 # Court IQ
 
-Court IQ is a Flutter + Firebase app for groups of friends who play badminton together, on iPhone, Android and the web. It makes fair teams, records every match set by set, and gives everyone a rating and a rank.
+Fair teams, match scores and ratings for friends who play badminton together.
 
-This was my own idea, first built as a university course project; I moved it to this repo to keep working on it.
+**Try it: [courtiq.msindhwani.dev](https://courtiq.msindhwani.dev)**, on a phone or a computer.
 
-## Features
+## Why I made it
 
-- **Accounts and groups**: sign up with email and password, create a group or join one with a 6-letter invite code. The admin can remove players, hand over admin or delete the group.
-- **Sessions**: one open session per group for a night at the court. Players check themselves in, can check in friends without the app, and can take a break.
-- **Team maker**: picks who plays next so nobody sits out twice in a row, then splits them into the fairest singles or doubles teams by rating, with re-roll and swap.
-- **Record matches**: scores set by set (7, 11, 15 or 21 points, win by 2). The recorder can fix the score for 5 minutes.
-- **Ratings and ranks**: separate Elo-style singles and doubles ratings. New players are Unranked until 5 matches; players who stop playing show as Inactive.
-- **Leaderboard and profiles**: the group's rankings, and each player's record, recent matches and rating chart (fl_chart).
-- **Head-to-head**: your record against each opponent, and in doubles with each partner.
-- **Win streaks**: a flame for 3 or more wins in a row, with a small rating bonus.
-- **Stakes**: a friendly bet on a match that everyone agrees to. The losers owe the winners, only the winner can mark it paid, and a draw cancels it. No money goes through the app.
+Court IQ started as a university course project. We each had to work individually, come up with our own app idea, and use AI coding agents to help build it.
+
+This was my idea, and I made it for my friend group. We play badminton together, and I wanted fair teams, a record of who won, and a reason to play one more match. I hope other people who love playing with their friends can use it too.
+
+The course is over, and I'm carrying on with it as a personal project. I moved it here with its full history, so older commits still have some course-related files and notes.
+
+## How to use it
+
+1. **Open [courtiq.msindhwani.dev](https://courtiq.msindhwani.dev)** and create an account.
+2. **Create a group** and send your friends its 6-letter code, or join a friend's group with theirs.
+3. **Start a session** when you get to the court. Everyone checks in on their own phone, or you check them in. They need an account and to be in the group.
+4. **Make teams.** The app picks who plays next and splits them into fair singles or doubles teams. Re-roll or swap players if you don't like them.
+5. **Record the match.** Add the score of each set as you play or at the end.
+6. **See who's on top** on the leaderboard, and end the session when you're done.
+
+To keep it on an iPhone like an app, open it in Safari and tap **Share → Add to Home Screen**.
+
+## How it works
+
+- **Ratings:** everyone starts at 1000, with separate singles and doubles ratings. They work like chess ratings (Elo): beating a stronger team earns more, and a close match moves them less than a blowout. In doubles, the team's average counts.
+- **Ranks:** you're unranked for your first 5 matches. After that your rating gives you a rank, from Shuttle Rookie up to Shuttle Legend.
+- **Fair teams:** whoever sat out goes next, so nobody sits out twice in a row. Then the app picks the teams with the closest ratings.
+- **Scores:** sets go to 7, 11, 15 or 21 points, win by 2. Whoever recorded a match has 5 minutes to fix it.
+- **Profiles:** your rating over time, recent matches, win streaks, and your record against each opponent and with each partner.
+- **Stakes:** a friendly bet on a match, like a protein bar. The app remembers who owes whom; no money goes through it.
+
+The full rules are in [`docs/DESIGN.md`](docs/DESIGN.md).
+
+## What's next
+
+- **Easier to join:** invite links, Google sign-in, password reset, and guest players for friends without an account
+- **Better nights:** a recap to share in the group chat, an "up next" queue, and more than one court at a time
+- **An iPhone app**, once the web version has been used for a while
+- **Later:** tournaments and other game modes
+
+Everything planned is in the [issues](https://github.com/MahinSindhwani/court-iq/issues/14). Ideas and bug reports are welcome there.
+
+| Platform | Status |
+|---|---|
+| Web | Live, and can be added to the iPhone home screen |
+| Android | Runs from source; not in the Play Store |
+| iPhone | Planned; the web version works until then |
+
+# For developers
+
+Built with Flutter and Firebase.
 
 ## Architecture
 
@@ -41,16 +78,6 @@ test/rules/                  Security Rules tests on the Firestore emulator
 ```
 
 Every write is checked by Firestore Security Rules (`firestore.rules`), so the app is never trusted.
-
-## Status
-
-Work in progress. What's next is in the [roadmap](docs/DESIGN.md#roadmap).
-
-| Platform | Status |
-|---|---|
-| Android | Working |
-| Web | Runs in the browser; adding it to the iPhone home screen is in progress |
-| iOS | In progress; Firebase is set up, but it hasn't been run on an iPhone yet |
 
 ## Run
 

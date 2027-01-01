@@ -1,4 +1,4 @@
-package com.example.courtiq
+package io.github.mahinsindhwani.courtiq
 
 import io.flutter.embedding.android.FlutterActivity
 

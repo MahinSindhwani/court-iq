@@ -11,7 +11,7 @@ class RankBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Rank and tints are both listed from highest to lowest.
-    final tint = tints[rank.index];
+    final tint = context.colors.tints[rank.index];
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(

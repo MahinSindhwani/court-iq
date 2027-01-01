@@ -21,7 +21,9 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Fair teams, match scores and ratings for badminton groups.">
 
-  <meta name="theme-color" content="#F2F3F0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F3F0">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -37,6 +39,8 @@
 
   <style>
     body { margin: 0; background: #1F6F4A; }
+    body.ready { background: #F2F3F0; }
+    @media (prefers-color-scheme: dark) { body.ready { background: #000; } }
     #splash { position: fixed; inset: 0; display: grid; place-items: center; background: #1F6F4A; }
     #splash img { width: 112px; height: 112px; animation: pulse 1.6s ease-in-out infinite; }
     @keyframes pulse { 50% { opacity: .6; } }
@@ -48,7 +52,7 @@
   <script>
     window.addEventListener('flutter-first-frame', () => {
       document.getElementById('splash')?.remove();
-      document.body.style.background = '#F2F3F0';
+      document.body.classList.add('ready');
     });
     // The app has its own swipe back; Safari's would run on top of it.
     document.addEventListener('touchstart', (event) => {

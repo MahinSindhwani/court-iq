@@ -104,11 +104,7 @@ class _Section extends StatelessWidget {
             children: [
               for (final (index, line) in lines.indexed) ...[
                 if (index > 0)
-                  const Divider(
-                    height: 1,
-                    indent: 16,
-                    color: AppColors.divider,
-                  ),
+                  Divider(height: 1, indent: 16, color: context.colors.divider),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
                   child: Row(
@@ -121,8 +117,8 @@ class _Section extends StatelessWidget {
                               line.title,
                               style: text.titleMedium?.copyWith(
                                 color: muted
-                                    ? AppColors.textSecondary
-                                    : AppColors.text,
+                                    ? context.colors.textSecondary
+                                    : context.colors.text,
                               ),
                             ),
                             const SizedBox(height: 2),

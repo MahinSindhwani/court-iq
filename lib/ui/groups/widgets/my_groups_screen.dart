@@ -176,8 +176,8 @@ class _Avatars extends StatelessWidget {
       widthFactor: 0.75,
       child: Container(
         padding: const EdgeInsets.all(2),
-        decoration: const BoxDecoration(
-          color: AppColors.card,
+        decoration: BoxDecoration(
+          color: context.colors.card,
           shape: BoxShape.circle,
         ),
         child: child,
@@ -193,17 +193,17 @@ class _Avatars extends StatelessWidget {
               width: 30,
               height: 30,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.divider,
+              decoration: BoxDecoration(
+                color: context.colors.divider,
                 shape: BoxShape.circle,
               ),
               child: Text(
                 more!,
                 textScaler: TextScaler.noScaling,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
               ),
             ),
@@ -221,32 +221,32 @@ class _LiveStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(
-      color: AppColors.green,
+    final style = TextStyle(
+      color: context.colors.green,
       fontSize: 15,
       fontWeight: FontWeight.w600,
     );
     return Container(
-      color: AppColors.greenTint,
+      color: context.colors.greenTint,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
           Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(
-              color: AppColors.green,
+            decoration: BoxDecoration(
+              color: context.colors.green,
               shape: BoxShape.circle,
             ),
           ),
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: style)),
           const SizedBox(width: 8),
-          const Text('Open', style: style),
-          const Icon(
+          Text('Open', style: style),
+          Icon(
             CupertinoIcons.chevron_right,
             size: 18,
-            color: AppColors.green,
+            color: context.colors.green,
           ),
         ],
       ),

@@ -66,7 +66,14 @@ void main() {
     '/nothing',
   ];
 
-  Future<void> openAll(WidgetTester tester, Size size, double text) async {
+  Future<void> openAll(
+    WidgetTester tester,
+    Size size,
+    double text, {
+    Brightness brightness = Brightness.light,
+  }) async {
+    tester.platformDispatcher.platformBrightnessTestValue = brightness;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = text;
@@ -205,4 +212,8 @@ void main() {
       await openAll(tester, size, text);
     });
   }
+
+  testWidgets('every page opens in the dark', (tester) async {
+    await openAll(tester, const Size(390, 844), 1, brightness: Brightness.dark);
+  });
 }

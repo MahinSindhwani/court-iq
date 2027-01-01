@@ -25,13 +25,13 @@ class StakeTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: context.colors.card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.coralText),
+        border: Border.all(color: context.colors.coralText),
       ),
       child: Row(
         children: [
-          const Icon(CupertinoIcons.gift, color: AppColors.coralText),
+          Icon(CupertinoIcons.gift, color: context.colors.coralText),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -39,10 +39,10 @@ class StakeTile extends StatelessWidget {
               children: [
                 Text(
                   stake.label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.coralText,
+                    color: context.colors.coralText,
                   ),
                 ),
                 const SizedBox(height: 2),

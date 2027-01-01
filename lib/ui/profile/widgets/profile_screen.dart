@@ -125,7 +125,9 @@ class _Profile extends ConsumerWidget {
           const SizedBox(height: 16),
           Center(
             child: TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.coralText),
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.coralText,
+              ),
               onPressed: () =>
                   ref.read(authViewModelProvider.notifier).signOut(),
               child: const Text('Sign out'),
@@ -167,7 +169,7 @@ class _Header extends StatelessWidget {
                     IconButton(
                       icon: const Icon(CupertinoIcons.square_pencil, size: 20),
                       tooltip: 'Edit name',
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                       onPressed: () => showCupertinoDialog<void>(
                         context: context,
                         builder: (_) => EditNameDialog(name: profile.name),
@@ -276,14 +278,22 @@ class _Record extends StatelessWidget {
       child: IntrinsicHeight(
         child: Row(
           children: [
-            _Stat(value: profile.wins, label: 'Wins', color: AppColors.green),
+            _Stat(
+              value: profile.wins,
+              label: 'Wins',
+              color: context.colors.green,
+            ),
             const VerticalDivider(width: 1, indent: 12, endIndent: 12),
-            _Stat(value: profile.draws, label: 'Draws', color: AppColors.text),
+            _Stat(
+              value: profile.draws,
+              label: 'Draws',
+              color: context.colors.text,
+            ),
             const VerticalDivider(width: 1, indent: 12, endIndent: 12),
             _Stat(
               value: profile.losses,
               label: 'Losses',
-              color: AppColors.coralText,
+              color: context.colors.coralText,
             ),
           ],
         ),
@@ -339,7 +349,7 @@ class _Link extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: AppColors.green),
+      leading: Icon(icon, color: context.colors.green),
       minLeadingWidth: 20,
       // Large text moves the summary under the label.
       title: Wrap(
@@ -352,9 +362,9 @@ class _Link extends StatelessWidget {
             Text(trailing!, style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
-      trailing: const Icon(
+      trailing: Icon(
         CupertinoIcons.chevron_right,
-        color: AppColors.textSecondary,
+        color: context.colors.textSecondary,
       ),
       onTap: onTap,
     );

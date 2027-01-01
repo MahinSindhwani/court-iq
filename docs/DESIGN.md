@@ -164,9 +164,21 @@ Every screen uses the same tokens and shared widgets.
 | Page width | 640px at most, centred, on large screens |
 | Tap targets | 44px or more for score steppers |
 | Large text | Every page works up to double text size |
-| Theme | Light only, portrait only |
+| Theme | Light and dark, following the device; portrait only |
 
-Rank badges are tinted pills:
+In the dark:
+
+| Token | Value |
+|---|---|
+| Background | `#000000`; `#1C1C1E` in a sheet |
+| Card | `#1C1C1E`; `#2C2C2E` in a sheet |
+| Primary | `#3DD68C`; tint `#12372A` |
+| Coral | fill `#FF7A5F`; text `#FF8A73` |
+| Text | `#F5F5F7`; secondary `#A6A6AD` |
+
+Both sets of colours are in `lib/ui/core/theme.dart`. Widgets read them with `context.colors`.
+
+Rank badges are tinted pills, with darker versions in the dark:
 
 | Rank | Background | Text |
 |---|---|---|

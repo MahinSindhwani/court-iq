@@ -159,10 +159,10 @@ class _PageScaffoldState extends State<PageScaffold> {
     final showTitle = !widget.large || collapsed;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: context.colors.background,
         border: Border(
           bottom: BorderSide(
-            color: collapsed ? AppColors.line : AppColors.background,
+            color: collapsed ? context.colors.line : context.colors.background,
             width: 0.5,
           ),
         ),
@@ -236,12 +236,12 @@ class _BackButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(CupertinoIcons.back, size: 27, color: AppColors.green),
+            Icon(CupertinoIcons.back, size: 27, color: context.colors.green),
             if (label != null)
               Text(
                 label!,
                 style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: AppColors.green),
+                    ?.copyWith(color: context.colors.green),
               ),
           ],
         ),

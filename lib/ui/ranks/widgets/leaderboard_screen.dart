@@ -118,9 +118,9 @@ class _Podium extends StatelessWidget {
     // Gold, silver and bronze steps; places missing from a short podium
     // stay empty so 1st is always in the middle.
     final steps = [
-      (place: 1, height: 56.0, tint: tints[6]),
-      (place: 0, height: 76.0, tint: tints[0]),
-      (place: 2, height: 40.0, tint: tints[7]),
+      (place: 1, height: 56.0, tint: context.colors.tints[6]),
+      (place: 0, height: 76.0, tint: context.colors.tints[0]),
+      (place: 2, height: 40.0, tint: context.colors.tints[7]),
     ];
     return Card(
       margin: EdgeInsets.zero,
@@ -181,14 +181,14 @@ class _Step extends StatelessWidget {
             player.isMe
                 ? Container(
                     padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(
-                      color: AppColors.green,
+                    decoration: BoxDecoration(
+                      color: context.colors.green,
                       shape: BoxShape.circle,
                     ),
                     child: Container(
                       padding: const EdgeInsets.all(2),
-                      decoration: const BoxDecoration(
-                        color: AppColors.card,
+                      decoration: BoxDecoration(
+                        color: context.colors.card,
                         shape: BoxShape.circle,
                       ),
                       child: avatar,
@@ -311,9 +311,9 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final unranked = row.place.isEmpty && !faded;
-    final color = faded ? AppColors.textSecondary : AppColors.text;
+    final color = faded ? context.colors.textSecondary : context.colors.text;
     return Material(
-      color: row.isMe ? AppColors.greenTint : Colors.transparent,
+      color: row.isMe ? context.colors.greenTint : Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -326,7 +326,7 @@ class _Row extends StatelessWidget {
                   child: Text(
                     row.place,
                     style: text.titleMedium?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                       fontFeatures: tabularFigures,
                     ),
                   ),
@@ -365,10 +365,10 @@ class _Row extends StatelessWidget {
                                 child: LinearProgressIndicator(
                                   value: row.progress,
                                   minHeight: 6,
-                                  color: AppColors.green,
+                                  color: context.colors.green,
                                   backgroundColor: row.isMe
-                                      ? AppColors.card
-                                      : AppColors.track,
+                                      ? context.colors.card
+                                      : context.colors.track,
                                 ),
                               ),
                             ],

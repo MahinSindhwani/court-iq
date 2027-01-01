@@ -56,9 +56,11 @@ class _GroupTabsState extends State<GroupTabs> {
     return Scaffold(
       body: widget.shell,
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-          border: Border(top: BorderSide(color: AppColors.line, width: 0.5)),
+        decoration: BoxDecoration(
+          color: context.colors.background,
+          border: Border(
+            top: BorderSide(color: context.colors.line, width: 0.5),
+          ),
         ),
         child: Center(
           heightFactor: 1,
@@ -72,9 +74,9 @@ class _GroupTabsState extends State<GroupTabs> {
                 height: 54,
                 iconSize: 26,
                 border: null,
-                backgroundColor: AppColors.background,
-                activeColor: AppColors.green,
-                inactiveColor: AppColors.textSecondary,
+                backgroundColor: context.colors.background,
+                activeColor: context.colors.green,
+                inactiveColor: context.colors.textSecondary,
                 items: const [
                   BottomNavigationBarItem(
                     icon: Icon(Icons.sports_tennis),

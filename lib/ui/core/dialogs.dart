@@ -27,7 +27,7 @@ Future<T?> showAlert<T>(
         CupertinoDialogAction(
           isDestructiveAction: choice.destructive,
           textStyle: choice.destructive
-              ? _font.copyWith(color: AppColors.coralText)
+              ? _font.copyWith(color: context.colors.coralText)
               : _font,
           onPressed: () => Navigator.pop(context, choice.value),
           child: Text(choice.label),
@@ -80,7 +80,7 @@ Future<T?> showActions<T>(
               child: Text(
                 choice.label,
                 style: choice.destructive
-                    ? _font.copyWith(color: AppColors.coralText)
+                    ? _font.copyWith(color: context.colors.coralText)
                     : _font,
               ),
             ),
@@ -98,12 +98,20 @@ Future<T?> showActions<T>(
 Future<T?> showSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
-}) => showModalBottomSheet<T>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  builder: builder,
-);
+}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final theme = dark ? darkSheetTheme : lightTheme;
+  return showModalBottomSheet<T>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    backgroundColor: theme.scaffoldBackgroundColor,
+    builder: (context) => Theme(
+      data: theme,
+      child: Builder(builder: builder),
+    ),
+  );
+}
 
 /// A sheet's title between Cancel and its action.
 class SheetHeader extends StatelessWidget {

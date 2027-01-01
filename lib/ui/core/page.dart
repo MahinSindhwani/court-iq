@@ -95,7 +95,7 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 52, color: AppColors.border),
+            Icon(icon, size: 52, color: context.colors.border),
             const SizedBox(height: 16),
             Text(title, textAlign: TextAlign.center, style: text.titleLarge),
             if (message != null) ...[

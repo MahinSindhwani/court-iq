@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
@@ -23,8 +22,8 @@ class Segments<T extends Object> extends StatelessWidget {
     return CupertinoSlidingSegmentedControl<T>(
       groupValue: value,
       disabledChildren: disabled,
-      backgroundColor: AppColors.track,
-      thumbColor: AppColors.card,
+      backgroundColor: context.colors.track,
+      thumbColor: context.colors.thumb,
       onValueChanged: (value) {
         if (value != null) onChanged(value);
       },
@@ -42,8 +41,8 @@ class Segments<T extends Object> extends StatelessWidget {
                     ? FontWeight.w600
                     : FontWeight.w500,
                 color: disabled.contains(key)
-                    ? AppColors.border
-                    : AppColors.text,
+                    ? context.colors.border
+                    : context.colors.text,
               ),
             ),
           ),

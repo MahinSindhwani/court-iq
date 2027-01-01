@@ -58,7 +58,7 @@ class TeamMakerScreen extends ConsumerWidget {
                           ? IconButton(
                               tooltip: 'Remove stake',
                               icon: const Icon(CupertinoIcons.xmark),
-                              color: AppColors.textSecondary,
+                              color: context.colors.textSecondary,
                               onPressed: () => ref
                                   .read(
                                     stakeViewModelProvider(groupId).notifier,
@@ -215,15 +215,15 @@ class _BenchPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final shape = StadiumBorder(
       side: selected
-          ? const BorderSide(color: AppColors.green, width: 2)
+          ? BorderSide(color: context.colors.green, width: 2)
           : BorderSide.none,
     );
     return Material(
       color: selected
-          ? AppColors.greenTint
+          ? context.colors.greenTint
           : onTap == null
-          ? AppColors.track
-          : AppColors.card,
+          ? context.colors.track
+          : context.colors.card,
       shape: shape,
       child: InkWell(
         onTap: onTap,
@@ -234,10 +234,10 @@ class _BenchPlayer extends StatelessWidget {
             name,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: selected
-                  ? AppColors.green
+                  ? context.colors.green
                   : onTap == null
-                  ? AppColors.textSecondary
-                  : AppColors.text,
+                  ? context.colors.textSecondary
+                  : context.colors.text,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -318,11 +318,11 @@ class _PlayerButton extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
       side: selected
-          ? const BorderSide(color: AppColors.green, width: 2)
+          ? BorderSide(color: context.colors.green, width: 2)
           : BorderSide.none,
     );
     return Material(
-      color: selected ? AppColors.greenTint : AppColors.background,
+      color: selected ? context.colors.greenTint : context.colors.background,
       shape: shape,
       child: InkWell(
         onTap: onTap,
@@ -362,15 +362,15 @@ class _Versus extends StatelessWidget {
       height: 54,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.text,
+        color: context.colors.text,
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.background, width: 5),
+        border: Border.all(color: context.colors.background, width: 5),
       ),
-      child: const Text(
+      child: Text(
         'VS',
         textScaler: TextScaler.noScaling,
         style: TextStyle(
-          color: AppColors.onFill,
+          color: context.colors.onFill,
           fontSize: 15,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.5,
@@ -390,18 +390,18 @@ class _BalanceBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final (background, color, icon) = switch (fairness) {
       Fairness.balanced => (
-        AppColors.greenTint,
-        AppColors.green,
+        context.colors.greenTint,
+        context.colors.green,
         CupertinoIcons.equal_circle,
       ),
       Fairness.uneven => (
-        AppColors.coralTint,
-        AppColors.coralText,
+        context.colors.coralTint,
+        context.colors.coralText,
         CupertinoIcons.exclamationmark_triangle,
       ),
       Fairness.cooked => (
-        AppColors.coralText,
-        AppColors.onFill,
+        context.colors.coralText,
+        context.colors.onFill,
         CupertinoIcons.flame_fill,
       ),
     };

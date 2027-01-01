@@ -91,7 +91,7 @@ class RecordMatchScreen extends ConsumerWidget {
                       stake: stake,
                       subtitle: 'Play for the stake',
                       trailing: CupertinoSwitch(
-                        activeTrackColor: AppColors.green,
+                        activeTrackColor: context.colors.green,
                         value: match.playForStake,
                         onChanged: viewModel.setPlayForStake,
                       ),
@@ -193,7 +193,7 @@ class _TeamHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(color: AppColors.text, fontWeight: FontWeight.w700);
+        ?.copyWith(color: context.colors.text, fontWeight: FontWeight.w700);
     Widget team(List<String> players) => Expanded(
       child: Column(
         children: [
@@ -235,12 +235,12 @@ class _SetRow extends StatelessWidget {
     final problem = match.problem(index);
     final wrong = match.wrong(index);
     Color color(int points, int other) => wrong
-        ? AppColors.coralText
+        ? context.colors.coralText
         : problem != null
-        ? AppColors.text
+        ? context.colors.text
         : points > other
-        ? AppColors.green
-        : AppColors.textSecondary;
+        ? context.colors.green
+        : context.colors.textSecondary;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
       child: Column(
@@ -297,7 +297,7 @@ class _SetRow extends StatelessWidget {
               child: Text(
                 problem,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: wrong ? AppColors.coralText : null,
+                  color: wrong ? context.colors.coralText : null,
                   fontWeight: wrong ? FontWeight.w500 : null,
                 ),
               ),
@@ -378,8 +378,8 @@ class _StepButton extends StatelessWidget {
         minimumSize: const Size(44, 44),
         fixedSize: const Size(44, 44),
         padding: EdgeInsets.zero,
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.text,
+        backgroundColor: context.colors.background,
+        foregroundColor: context.colors.text,
       ),
     );
   }
@@ -477,12 +477,14 @@ class _Summary extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: draw ? AppColors.track : AppColors.greenTint,
+                color: draw ? context.colors.track : context.colors.greenTint,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 draw ? CupertinoIcons.equal_circle : CupertinoIcons.rosette,
-                color: draw ? AppColors.textSecondary : AppColors.green,
+                color: draw
+                    ? context.colors.textSecondary
+                    : context.colors.green,
                 size: 20,
               ),
             ),

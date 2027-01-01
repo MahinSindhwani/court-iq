@@ -83,10 +83,10 @@ class _Team extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = won
-        ? AppColors.green
+        ? context.colors.green
         : lost
-        ? AppColors.textSecondary
-        : AppColors.text;
+        ? context.colors.textSecondary
+        : context.colors.text;
     final style = TextStyle(
       fontSize: 15,
       fontWeight: won ? FontWeight.w700 : FontWeight.w400,

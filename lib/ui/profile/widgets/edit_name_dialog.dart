@@ -48,7 +48,7 @@ class _EditNameDialogState extends ConsumerState<EditNameDialog> {
             error ?? 'Changes your name in every group.',
             style: error == null
                 ? font
-                : font.copyWith(color: AppColors.coralText),
+                : font.copyWith(color: context.colors.coralText),
           ),
           const SizedBox(height: 14),
           Semantics(

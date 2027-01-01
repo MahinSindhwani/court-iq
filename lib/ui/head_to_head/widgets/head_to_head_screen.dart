@@ -78,11 +78,7 @@ class _Section extends StatelessWidget {
             children: [
               for (final (index, row) in rows.indexed) ...[
                 if (index > 0)
-                  const Divider(
-                    height: 1,
-                    indent: 64,
-                    color: AppColors.divider,
-                  ),
+                  Divider(height: 1, indent: 64, color: context.colors.divider),
                 _Row(row: row),
               ],
             ],
@@ -134,17 +130,17 @@ class _Row extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: row.wins,
-                            style: const TextStyle(color: AppColors.green),
+                            style: TextStyle(color: context.colors.green),
                           ),
                           TextSpan(
                             text: ' · ${row.draws} · ',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
+                            style: TextStyle(
+                              color: context.colors.textSecondary,
                             ),
                           ),
                           TextSpan(
                             text: row.losses,
-                            style: const TextStyle(color: AppColors.coralText),
+                            style: TextStyle(color: context.colors.coralText),
                           ),
                         ],
                       ),
@@ -193,17 +189,17 @@ class _RecordBar extends StatelessWidget {
             if (record.wins > 0)
               Expanded(
                 flex: record.wins,
-                child: const ColoredBox(color: AppColors.green),
+                child: ColoredBox(color: context.colors.green),
               ),
             if (record.draws > 0)
               Expanded(
                 flex: record.draws,
-                child: const ColoredBox(color: AppColors.border),
+                child: ColoredBox(color: context.colors.border),
               ),
             if (record.losses > 0)
               Expanded(
                 flex: record.losses,
-                child: const ColoredBox(color: AppColors.coral),
+                child: ColoredBox(color: context.colors.coral),
               ),
           ],
         ),

@@ -12,7 +12,7 @@ class ErrorMessage extends StatelessWidget {
     return Text(
       '$error',
       textAlign: TextAlign.center,
-      style: const TextStyle(color: AppColors.coralText),
+      style: TextStyle(color: context.colors.coralText),
     );
   }
 }

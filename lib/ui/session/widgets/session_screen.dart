@@ -246,7 +246,9 @@ class _OpenSession extends ConsumerWidget {
         Center(
           child: TextButton(
             onPressed: busy ? null : () => _end(context, ref),
-            style: TextButton.styleFrom(foregroundColor: AppColors.coralText),
+            style: TextButton.styleFrom(
+              foregroundColor: context.colors.coralText,
+            ),
             child: const Text('End session'),
           ),
         ),
@@ -268,8 +270,8 @@ class _Status extends StatelessWidget {
         Container(
           width: 8,
           height: 8,
-          decoration: const BoxDecoration(
-            color: AppColors.green,
+          decoration: BoxDecoration(
+            color: context.colors.green,
             shape: BoxShape.circle,
           ),
         ),
@@ -279,7 +281,7 @@ class _Status extends StatelessWidget {
             TextSpan(
               text: 'Session open',
               style: small?.copyWith(
-                color: AppColors.green,
+                color: context.colors.green,
                 fontWeight: FontWeight.w600,
               ),
               children: [TextSpan(text: ' · $status', style: small)],
@@ -346,17 +348,17 @@ class _PlayerRow extends StatelessWidget {
           text: player.name,
           children: [
             if (player.isMe)
-              const TextSpan(
+              TextSpan(
                 text: ' (you)',
                 style: TextStyle(
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
               ),
           ],
         ),
         style: text.titleMedium?.copyWith(
-          color: player.onBreak ? AppColors.textSecondary : null,
+          color: player.onBreak ? context.colors.textSecondary : null,
         ),
       ),
       subtitle: Text(player.rankLine, style: text.bodySmall),
@@ -393,14 +395,14 @@ class _CheckMark extends StatelessWidget {
     return Container(
       width: 28,
       height: 28,
-      decoration: const BoxDecoration(
-        color: AppColors.green,
+      decoration: BoxDecoration(
+        color: context.colors.green,
         shape: BoxShape.circle,
       ),
-      child: const Icon(
+      child: Icon(
         CupertinoIcons.checkmark_alt,
         size: 18,
-        color: AppColors.onFill,
+        color: context.colors.onFill,
       ),
     );
   }
@@ -414,18 +416,22 @@ class _BreakPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.coralTint,
+        color: context.colors.coralTint,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(CupertinoIcons.pause_fill, size: 14, color: AppColors.coralText),
-          SizedBox(width: 4),
+          Icon(
+            CupertinoIcons.pause_fill,
+            size: 14,
+            color: context.colors.coralText,
+          ),
+          const SizedBox(width: 4),
           Text(
             'On a break',
             style: TextStyle(
-              color: AppColors.coralText,
+              color: context.colors.coralText,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),

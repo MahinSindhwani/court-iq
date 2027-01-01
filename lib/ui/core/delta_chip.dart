@@ -10,9 +10,13 @@ class DeltaChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (text, background, foreground) = switch (change) {
-      > 0 => ('+$change', AppColors.greenTint, AppColors.green),
-      < 0 => ('−${-change}', AppColors.coralTint, AppColors.coralText),
-      _ => ('0', AppColors.track, AppColors.textSecondary),
+      > 0 => ('+$change', context.colors.greenTint, context.colors.green),
+      < 0 => (
+        '−${-change}',
+        context.colors.coralTint,
+        context.colors.coralText,
+      ),
+      _ => ('0', context.colors.track, context.colors.textSecondary),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),

@@ -110,7 +110,7 @@ class _AddStakeSheetState extends ConsumerState<AddStakeSheet> {
                         subtitle: Text(widget.players, style: text.bodySmall),
                         trailing: CupertinoSwitch(
                           value: _agreed,
-                          activeTrackColor: AppColors.green,
+                          activeTrackColor: context.colors.green,
                           onChanged: _setAgreed,
                         ),
                         onTap: () => _setAgreed(!_agreed),

@@ -111,7 +111,7 @@ class _Body extends ConsumerWidget {
         ],
         OutlinedButton(
           onPressed: busy ? null : () => _leave(context, ref),
-          style: destructiveButton,
+          style: destructiveButton(context),
           child: const Text('Leave group'),
         ),
         if (settings.leaveNote case final note?) ...[
@@ -122,7 +122,9 @@ class _Body extends ConsumerWidget {
           const SizedBox(height: 16),
           TextButton(
             onPressed: busy ? null : () => _delete(context, ref),
-            style: TextButton.styleFrom(foregroundColor: AppColors.coralText),
+            style: TextButton.styleFrom(
+              foregroundColor: context.colors.coralText,
+            ),
             child: const Text('Delete group'),
           ),
         ],
@@ -212,7 +214,7 @@ class _PlayerRow extends ConsumerWidget {
             IconButton(
               icon: const Icon(CupertinoIcons.ellipsis),
               tooltip: 'Manage ${player.name}',
-              color: AppColors.textSecondary,
+              color: context.colors.textSecondary,
               onPressed: () => _manage(context, ref),
             ),
         ],

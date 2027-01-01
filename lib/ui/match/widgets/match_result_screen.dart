@@ -101,7 +101,7 @@ class MatchResultScreen extends ConsumerWidget {
                         ref,
                         isAdmin: viewAsync.value?.isAdmin ?? false,
                       ),
-                style: destructiveButton,
+                style: destructiveButton(context),
                 icon: const Icon(CupertinoIcons.trash),
                 label: const Text('Delete match'),
               ),
@@ -152,11 +152,13 @@ class _StakeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = draw ? AppColors.textSecondary : AppColors.coralText;
+    final color = draw
+        ? context.colors.textSecondary
+        : context.colors.coralText;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: draw ? AppColors.track : AppColors.coralTint,
+        color: draw ? context.colors.track : context.colors.coralTint,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -205,14 +207,18 @@ class _Winner extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: view.draw ? AppColors.track : AppColors.greenTint,
+                color: view.draw
+                    ? context.colors.track
+                    : context.colors.greenTint,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 view.draw
                     ? CupertinoIcons.equal_circle
                     : CupertinoIcons.rosette,
-                color: view.draw ? AppColors.textSecondary : AppColors.green,
+                color: view.draw
+                    ? context.colors.textSecondary
+                    : context.colors.green,
               ),
             ),
             const SizedBox(width: 12),
@@ -252,7 +258,7 @@ class _Sets extends StatelessWidget {
     TextStyle score(bool won) => TextStyle(
       fontSize: 20,
       fontWeight: FontWeight.w700,
-      color: won ? AppColors.green : AppColors.textSecondary,
+      color: won ? context.colors.green : context.colors.textSecondary,
       fontFeatures: tabularFigures,
     );
     return Card(

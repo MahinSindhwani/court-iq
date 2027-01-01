@@ -60,10 +60,10 @@ class RecentMatchesScreen extends ConsumerWidget {
                   children: [
                     for (final (index, match) in day.matches.indexed) ...[
                       if (index > 0)
-                        const Divider(
+                        Divider(
                           height: 1,
                           indent: 16,
-                          color: AppColors.divider,
+                          color: context.colors.divider,
                         ),
                       MatchScoreboard(
                         top: match.top,

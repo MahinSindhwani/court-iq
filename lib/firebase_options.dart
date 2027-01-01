@@ -23,10 +23,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -50,18 +47,28 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyAytLB3tHQMOKgmn-j63AbPmwFK2pogd7k',
-    appId: '1:363826123605:android:d13e8872b5511faaebd5dc',
-    messagingSenderId: '363826123605',
-    projectId: 'comp4768-project-msindhwani',
-    storageBucket: 'comp4768-project-msindhwani.firebasestorage.app',
+    apiKey: 'AIzaSyAI78wNXJIFgL8jOYyzeip7XMeUlIQfCNQ',
+    appId: '1:25028301835:android:26ebc3b3372660da59230e',
+    messagingSenderId: '25028301835',
+    projectId: 'courtiq-b181b',
+    storageBucket: 'courtiq-b181b.firebasestorage.app',
   );
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyDH9z_TStJ14qnsbOq6-T6eWNiWqM-6VLg',
-    appId: '1:363826123605:web:f18c033963e9f7e7ebd5dc',
-    messagingSenderId: '363826123605',
-    projectId: 'comp4768-project-msindhwani',
-    authDomain: 'comp4768-project-msindhwani.firebaseapp.com',
-    storageBucket: 'comp4768-project-msindhwani.firebasestorage.app',
+    apiKey: 'AIzaSyCjL4gQ2YXsShrQdVGKNKQJ4Fq8e1erl-0',
+    appId: '1:25028301835:web:e6930e35d464ea4f59230e',
+    messagingSenderId: '25028301835',
+    projectId: 'courtiq-b181b',
+    authDomain: 'courtiq-b181b.firebaseapp.com',
+    storageBucket: 'courtiq-b181b.firebasestorage.app',
+    measurementId: 'G-6DZ01YJBSQ',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyCxJ2CsC2S361B221SHWO5abozI-NNmORA',
+    appId: '1:25028301835:ios:36eafecf4f95b29c59230e',
+    messagingSenderId: '25028301835',
+    projectId: 'courtiq-b181b',
+    storageBucket: 'courtiq-b181b.firebasestorage.app',
+    iosBundleId: 'io.github.mahinsindhwani.courtiq',
   );
 }

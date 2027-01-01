@@ -144,7 +144,7 @@ HeadToHeadView headToHeadView({
     against: rows(h2h.opponents),
     partners: rows(h2h.partners),
     empty:
-        'No ${mode == MatchType.singles ? 'singles' : 'doubles'} matches yet.',
+        'No ${mode == MatchType.singles ? 'singles' : 'doubles'} matches yet',
   );
 }
 

@@ -9,11 +9,11 @@ abstract final class AppColors {
   static const green = Color(0xFF1F6F4A);
   static const greenTint = Color(0xFFDCEFE3);
   static const coral = Color(0xFFE5674B);
-  static const coralText = Color(0xFFC4472C);
+  static const coralText = Color(0xFFB23A21);
   static const coralTint = Color(0xFFFCE9E4);
   static const text = Color(0xFF1C1F1D);
-  static const textSecondary = Color(0xFF6B716D);
-  static const border = Color(0xFFD5DAD4);
+  static const textSecondary = Color(0xFF5A605C);
+  static const border = Color(0xFF858C86);
   static const divider = Color(0xFFEEF0EC);
   static const track = Color(0xFFE9ECE7);
 }
@@ -54,18 +54,35 @@ final appTheme = ThemeData(
     outlineVariant: AppColors.divider,
     surfaceContainerHighest: AppColors.track,
   ),
+  // Six sizes in all: 12, 14, 16, 20, 26 and 40 (the rating on a profile).
   textTheme: const TextTheme(
     headlineSmall: TextStyle(
       fontSize: 26,
       fontWeight: FontWeight.w800,
       letterSpacing: -0.5,
     ),
-    titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-    titleMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-    bodyLarge: TextStyle(fontSize: 15),
-    bodyMedium: TextStyle(fontSize: 14),
-    bodySmall: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-    labelLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+    titleLarge: TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 0,
+    ),
+    titleMedium: TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0,
+    ),
+    bodyLarge: TextStyle(fontSize: 16, letterSpacing: 0),
+    bodyMedium: TextStyle(fontSize: 14, letterSpacing: 0),
+    bodySmall: TextStyle(
+      fontSize: 14,
+      letterSpacing: 0,
+      color: AppColors.textSecondary,
+    ),
+    labelLarge: TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0,
+    ),
     labelSmall: TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w700,
@@ -78,6 +95,7 @@ final appTheme = ThemeData(
     foregroundColor: AppColors.text,
     elevation: 0,
     scrolledUnderElevation: 0,
+    centerTitle: false,
     titleTextStyle: TextStyle(
       fontSize: 20,
       fontWeight: FontWeight.w800,
@@ -90,23 +108,27 @@ final appTheme = ThemeData(
     elevation: 2,
     shadowColor: AppColors.text.withValues(alpha: 0.12),
     margin: EdgeInsets.zero,
+    // Keeps row highlights and ripples inside the rounded corners.
+    clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
   ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
       minimumSize: const Size(64, 52),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
     ),
   ),
   outlinedButtonTheme: OutlinedButtonThemeData(
     style: OutlinedButton.styleFrom(
       minimumSize: const Size(64, 52),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       foregroundColor: AppColors.text,
       backgroundColor: AppColors.card,
-      side: const BorderSide(color: AppColors.border, width: 1.5),
+      side: const BorderSide(color: AppColors.border),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
     ),
   ),
   textButtonTheme: TextButtonThemeData(
@@ -117,6 +139,11 @@ final appTheme = ThemeData(
   ),
   segmentedButtonTheme: SegmentedButtonThemeData(
     style: ButtonStyle(
+      // Keeps its padding on a computer and with large text.
+      visualDensity: VisualDensity.standard,
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      ),
       backgroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? AppColors.card
@@ -184,6 +211,14 @@ final appTheme = ThemeData(
     color: AppColors.divider,
     thickness: 1,
     space: 1,
+  ),
+  listTileTheme: const ListTileThemeData(minTileHeight: 64),
+  dialogTheme: const DialogThemeData(
+    titleTextStyle: TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.w800,
+      color: AppColors.text,
+    ),
   ),
   snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
 );

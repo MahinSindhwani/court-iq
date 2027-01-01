@@ -10,6 +10,7 @@ import '../../core/group_title.dart';
 import '../../core/loading.dart';
 import '../../core/match_scoreboard.dart';
 import '../../core/player_avatar.dart';
+import '../../core/page.dart';
 import '../../core/theme.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../view_models/session_view_model.dart';
@@ -24,7 +25,7 @@ class SessionScreen extends ConsumerWidget {
     final name = ref.watch(groupProvider(groupId)).value?.name ?? '';
     final viewAsync = ref.watch(sessionViewProvider(groupId));
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageBar(
         title: GroupTitle(title: 'Session', groupName: name),
         actions: [
           IconButton(
@@ -57,36 +58,25 @@ class _NoSession extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final command = ref.watch(sessionViewModelProvider(groupId));
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'No session open.',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Start one when you get to the court.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 20),
-            if (command.hasError) ...[
-              ErrorMessage(error: command.error!),
-              const SizedBox(height: 12),
-            ],
-            FilledButton(
-              onPressed: command.isLoading
-                  ? null
-                  : () => ref
-                        .read(sessionViewModelProvider(groupId).notifier)
-                        .start(),
-              child: const Text('Start session'),
-            ),
+    return EmptyState(
+      icon: Icons.sports_tennis,
+      title: 'No session open',
+      message: 'Start one when you get to the court.',
+      action: Column(
+        children: [
+          if (command.hasError) ...[
+            ErrorMessage(error: command.error!),
+            const SizedBox(height: 12),
           ],
-        ),
+          FilledButton(
+            onPressed: command.isLoading
+                ? null
+                : () => ref
+                      .read(sessionViewModelProvider(groupId).notifier)
+                      .start(),
+            child: const Text('Start session'),
+          ),
+        ],
       ),
     );
   }
@@ -159,7 +149,7 @@ class _OpenSession extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final me = ref.watch(authStateProvider).value?.uid ?? '';
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: pagePadding(context),
       children: [
         _Status(status: view.status),
         const SizedBox(height: 12),
@@ -310,14 +300,26 @@ class _CardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-          ),
-          ?trailing,
-          if (trailing == null) const SizedBox(height: 40),
-        ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: 40,
+          minWidth: double.infinity,
+        ),
+        // The action moves under the title when large text leaves no room.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
       ),
     );
   }

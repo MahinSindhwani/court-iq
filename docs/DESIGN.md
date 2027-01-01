@@ -154,9 +154,15 @@ Every screen uses the same tokens and shared widgets.
 | Background | `#F6F7F4` |
 | Card | `#FFFFFF`, 16px radius, soft shadow |
 | Primary (court green) | `#1F6F4A`; tint `#DCEFE3` |
-| Coral | fill `#E5674B`; text `#C4472C`. Losses, rating drops, destructive actions |
-| Text | `#1C1F1D`; secondary `#6B716D` |
+| Coral | fill `#E5674B`; text `#B23A21`, also the fill behind white text. Losses, rating drops, destructive actions |
+| Text | `#1C1F1D`; secondary `#5A605C` |
+| Borders | `#858C86` around fields and outlined buttons |
+| Contrast | 4.5:1 or more for text, 3:1 for field borders |
 | Font | Roboto; tabular figures for numbers |
+| Text sizes | 12, 14, 16, 20, 26, and 40 for a profile's rating |
+| Page width | 640px at most, centred, on large screens |
+| Tap targets | 44px or more for score steppers |
+| Large text | Every page works up to double text size |
 | Theme | Material 3, light only, portrait only |
 
 Rank badges are tinted pills:
@@ -175,6 +181,8 @@ Rank badges are tinted pills:
 Shared pieces (in `lib/ui/core/`):
 
 - `PlayerAvatar`: initials in a tinted circle, colour picked from the name.
+- `PageBar`, `PageBottom` and `pagePadding`: line up the title, buttons and content in one column on every screen.
+- `EmptyState`: an icon, a title and a hint when a page has nothing to show.
 - `RankBadge`: the pills above.
 - `DeltaChip`: `+9` in green or `−9` in coral.
 - `GroupNavBar`: Session · Leaderboard · Profile, the selected tab in a green pill. Profile is always your own; another player's profile opens from the Leaderboard with that tab still selected.

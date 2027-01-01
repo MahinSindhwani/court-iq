@@ -10,6 +10,7 @@ import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
 import '../../core/rank_badge.dart';
 import '../../core/streak_mark.dart';
+import '../../core/page.dart';
 import '../../core/theme.dart';
 import '../view_models/leaderboard_view_model.dart';
 import 'rating_mode_switch.dart';
@@ -28,7 +29,7 @@ class LeaderboardScreen extends ConsumerWidget {
     void open(String uid) =>
         context.go('/groups/$groupId/leaderboard/players/$uid');
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageBar(
         title: GroupTitle(title: 'Leaderboard', groupName: name),
       ),
       body: boardAsync.when(
@@ -38,7 +39,7 @@ class LeaderboardScreen extends ConsumerWidget {
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
         data: (board) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: pagePadding(context),
           children: [
             const RatingModeSwitch(),
             const SizedBox(height: 12),
@@ -217,8 +218,8 @@ class _Step extends StatelessWidget {
             ),
             Text(
               player.rating,
-              style: TextStyle(
-                fontSize: first ? 22 : 20,
+              style: const TextStyle(
+                fontSize: 20,
                 fontWeight: FontWeight.w800,
                 fontFeatures: tabularFigures,
               ),
@@ -227,7 +228,7 @@ class _Step extends StatelessWidget {
             FittedBox(child: RankBadge(rank: player.rank)),
             const SizedBox(height: 6),
             Container(
-              height: height,
+              height: scaled(context, height),
               width: double.infinity,
               alignment: Alignment.topCenter,
               padding: const EdgeInsets.only(top: 8),
@@ -240,7 +241,7 @@ class _Step extends StatelessWidget {
               child: Text(
                 player.place,
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: tint.foreground,
                 ),
@@ -289,15 +290,14 @@ class _Rows extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          children: [
-            for (final row in rows)
-              _Row(row: row, onTap: () => onTap(row.uid), faded: faded),
+      // No padding here: your green row reaches the card's edges.
+      child: Column(
+        children: [
+          for (final (index, row) in rows.indexed) ...[
+            if (index > 0) const Divider(indent: 16),
+            _Row(row: row, onTap: () => onTap(row.uid), faded: faded),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -320,19 +320,20 @@ class _Row extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
-              SizedBox(
-                width: 24,
-                child: Text(
-                  row.place,
-                  style: text.titleMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                    fontFeatures: tabularFigures,
+              if (row.place.isNotEmpty)
+                SizedBox(
+                  width: scaled(context, 24),
+                  child: Text(
+                    row.place,
+                    style: text.titleMedium?.copyWith(
+                      color: AppColors.textSecondary,
+                      fontFeatures: tabularFigures,
+                    ),
                   ),
                 ),
-              ),
               PlayerAvatar(name: row.name),
               const SizedBox(width: 12),
               Expanded(
@@ -357,38 +358,45 @@ class _Row extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     unranked
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: LinearProgressIndicator(
-                              value: row.progress,
-                              minHeight: 6,
-                              color: AppColors.green,
-                              backgroundColor: AppColors.divider,
-                            ),
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(row.played, style: text.bodySmall),
+                              const SizedBox(height: 8),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(999),
+                                child: LinearProgressIndicator(
+                                  value: row.progress,
+                                  minHeight: 6,
+                                  color: AppColors.green,
+                                  backgroundColor: row.isMe
+                                      ? AppColors.card
+                                      : AppColors.track,
+                                ),
+                              ),
+                            ],
                           )
-                        : Text(row.played, style: text.bodySmall),
+                        : Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (!faded) RankBadge(rank: row.rank),
+                              Text(row.played, style: text.bodySmall),
+                            ],
+                          ),
                   ],
                 ),
               ),
               const SizedBox(width: 12),
-              if (unranked)
-                Text(row.played, style: text.bodySmall)
-              else ...[
-                if (!faded) RankBadge(rank: row.rank),
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 44,
-                  child: Text(
-                    row.rating,
-                    textAlign: TextAlign.right,
-                    style: text.titleMedium?.copyWith(
-                      fontSize: 17,
-                      color: color,
-                      fontFeatures: tabularFigures,
-                    ),
+              if (!unranked)
+                Text(
+                  row.rating,
+                  style: text.titleLarge?.copyWith(
+                    color: color,
+                    fontFeatures: tabularFigures,
                   ),
                 ),
-              ],
             ],
           ),
         ),

@@ -232,7 +232,7 @@ ProfileView profileView({
       uid,
     ),
     empty:
-        'No ${mode == MatchType.singles ? 'singles' : 'doubles'} matches yet.',
+        'No ${mode == MatchType.singles ? 'singles' : 'doubles'} matches yet',
   );
 }
 

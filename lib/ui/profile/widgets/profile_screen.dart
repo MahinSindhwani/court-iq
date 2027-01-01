@@ -12,6 +12,7 @@ import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
 import '../../core/rank_badge.dart';
 import '../../core/streak_mark.dart';
+import '../../core/page.dart';
 import '../../core/theme.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../view_models/profile_view_model.dart';
@@ -38,7 +39,7 @@ class ProfileScreen extends ConsumerWidget {
     // Another player's profile names them, so it is not mistaken for yours.
     final player = uid == null ? null : profileAsync.value?.name;
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageBar(
         title: GroupTitle(
           title: player == null ? 'Profile' : 'Profile ($player)',
           groupName: groupName,
@@ -82,7 +83,7 @@ class _Profile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      padding: pagePadding(context),
       children: [
         _Header(profile: profile),
         const SizedBox(height: 16),
@@ -247,15 +248,19 @@ class _RatingCard extends StatelessWidget {
             else ...[
               RatingChart(profile: profile),
               const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Start', style: text.bodySmall),
-                  Text(
-                    'Match ${profile.points.last.match}',
-                    style: text.bodySmall,
-                  ),
-                ],
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  children: [
+                    Text('Start', style: text.bodySmall),
+                    Text(
+                      'Match ${profile.points.last.match}',
+                      style: text.bodySmall,
+                    ),
+                  ],
+                ),
               ),
             ],
           ],
@@ -310,7 +315,7 @@ class _Stat extends StatelessWidget {
             Text(
               value,
               style: TextStyle(
-                fontSize: 22,
+                fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: color,
                 fontFeatures: tabularFigures,
@@ -342,15 +347,18 @@ class _Link extends StatelessWidget {
     return ListTile(
       leading: Icon(icon, color: AppColors.green),
       minLeadingWidth: 20,
-      title: Text(label, style: Theme.of(context).textTheme.titleMedium),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+      // Large text moves the summary under the label.
+      title: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
         children: [
+          Text(label, style: Theme.of(context).textTheme.titleMedium),
           if (trailing != null)
             Text(trailing!, style: Theme.of(context).textTheme.bodySmall),
-          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
         ],
       ),
+      trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
       onTap: onTap,
     );
   }

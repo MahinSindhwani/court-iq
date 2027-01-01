@@ -7,6 +7,7 @@ import '../../core/group_nav_bar.dart';
 import '../../core/group_title.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
+import '../../core/page.dart';
 import '../../core/theme.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../../ranks/widgets/rating_mode_switch.dart';
@@ -29,7 +30,7 @@ class HeadToHeadScreen extends ConsumerWidget {
     );
     final player = viewAsync.value?.name;
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageBar(
         title: GroupTitle(
           title: 'Head-to-head',
           groupName: player == null ? groupName : '$player · $groupName',
@@ -40,18 +41,11 @@ class HeadToHeadScreen extends ConsumerWidget {
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
         data: (view) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          padding: pagePadding(context),
           children: [
             const RatingModeSwitch(),
             if (view.against.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text(
-                  view.empty,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
+              EmptyState(icon: Icons.people_outline, title: view.empty),
             if (view.against.isNotEmpty)
               _Section(title: 'Against', rows: view.against),
             if (view.partners.isNotEmpty)
@@ -131,15 +125,17 @@ class _Row extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                // Large text moves the record under the name.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
                   children: [
-                    Expanded(
-                      child: Text(
-                        row.name,
-                        style: text.titleMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    Text(
+                      row.name,
+                      style: text.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     Text.rich(
                       TextSpan(

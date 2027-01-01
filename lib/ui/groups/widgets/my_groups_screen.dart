@@ -6,6 +6,7 @@ import '../../auth/widgets/sign_out_button.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
+import '../../core/page.dart';
 import '../../core/theme.dart';
 import '../view_models/my_groups_view_model.dart';
 import 'admin_tag.dart';
@@ -20,7 +21,7 @@ class MyGroupsScreen extends ConsumerWidget {
         .when(
           loading: () => const Scaffold(body: Loading()),
           error: (error, stackTrace) => Scaffold(
-            appBar: AppBar(actions: const [SignOutButton()]),
+            appBar: PageBar(actions: const [SignOutButton()]),
             body: Center(child: ErrorMessage(error: error)),
           ),
           data: (view) => _MyGroups(view: view),
@@ -36,8 +37,7 @@ class _MyGroups extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 76,
+      appBar: PageBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -54,7 +54,7 @@ class _MyGroups extends StatelessWidget {
       body: view.cards.isEmpty
           ? const _Empty()
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              padding: pagePadding(context),
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -70,26 +70,25 @@ class _MyGroups extends StatelessWidget {
                 ],
               ],
             ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => context.go('/groups/new?mode=join'),
-                  child: const Text('Join with code'),
-                ),
+      bottomNavigationBar: PageBottom(
+        child: Row(
+          children: [
+            Expanded(
+              flex: 5,
+              child: OutlinedButton(
+                onPressed: () => context.go('/groups/new?mode=join'),
+                child: const Text('Join with code'),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => context.go('/groups/new'),
-                  child: const Text('+ Create'),
-                ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 4,
+              child: FilledButton(
+                onPressed: () => context.go('/groups/new'),
+                child: const Text('+ Create'),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -101,23 +100,10 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('No groups yet', style: text.titleLarge),
-            const SizedBox(height: 8),
-            Text(
-              'Create a group, or join one with a code from a friend.',
-              textAlign: TextAlign.center,
-              style: text.bodyLarge?.copyWith(color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-      ),
+    return const EmptyState(
+      icon: Icons.groups_outlined,
+      title: 'No groups yet',
+      message: 'Create a group, or join one with a code from a friend.',
     );
   }
 }
@@ -148,7 +134,7 @@ class _GroupCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           card.name,
-                          style: text.titleMedium?.copyWith(fontSize: 17),
+                          style: text.titleMedium,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -220,8 +206,9 @@ class _Avatars extends StatelessWidget {
               ),
               child: Text(
                 more!,
+                textScaler: TextScaler.noScaling,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary,
                 ),
@@ -243,7 +230,7 @@ class _LiveStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     const style = TextStyle(
       color: AppColors.green,
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: FontWeight.w600,
     );
     return Container(

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../domain/models/match_type.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
+import '../../core/page.dart';
 import '../../core/theme.dart';
 import '../../stakes/view_models/stakes_view_model.dart';
 import '../../stakes/widgets/add_stake_sheet.dart';
@@ -31,15 +32,14 @@ class TeamMakerScreen extends ConsumerWidget {
               )
               .value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Make teams')),
+      appBar: PageBar(title: const Text('Make teams')),
       body: teams == null
           ? const Loading()
           : !teams.enough
-          ? Center(
-              child: Text(
-                'Check in at least 2 players.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+          ? const EmptyState(
+              icon: Icons.group_add_outlined,
+              title: 'Not enough players',
+              message: 'Check in at least 2 players to make teams.',
             )
           : _Teams(
               teams: teams,
@@ -62,61 +62,58 @@ class TeamMakerScreen extends ConsumerWidget {
                           : null,
                     ),
             ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: teams?.canReroll == true
-                          ? viewModel.reroll
-                          : null,
-                      icon: const Icon(Icons.casino_outlined),
-                      label: const Text('Re-roll'),
-                    ),
+      bottomNavigationBar: PageBottom(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: teams?.canReroll == true
+                        ? viewModel.reroll
+                        : null,
+                    icon: const Icon(Icons.casino_outlined),
+                    label: const Text('Re-roll'),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: teams?.enough == true && stake == null
-                          ? () => showModalBottomSheet<void>(
-                              context: context,
-                              isScrollControlled: true,
-                              showDragHandle: true,
-                              builder: (_) => AddStakeSheet(
-                                groupId: groupId,
-                                teamA: teams!.teamA,
-                                teamB: teams.teamB,
-                                players: everyone([
-                                  for (final uid in [
-                                    ...teams.teamA,
-                                    ...teams.teamB,
-                                  ])
-                                    teams.name(uid),
-                                ]),
-                              ),
-                            )
-                          : null,
-                      icon: const Icon(Icons.redeem),
-                      label: const Text('Stake'),
-                    ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: teams?.enough == true && stake == null
+                        ? () => showModalBottomSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            showDragHandle: true,
+                            builder: (_) => AddStakeSheet(
+                              groupId: groupId,
+                              teamA: teams!.teamA,
+                              teamB: teams.teamB,
+                              players: everyone([
+                                for (final uid in [
+                                  ...teams.teamA,
+                                  ...teams.teamB,
+                                ])
+                                  teams.name(uid),
+                              ]),
+                            ),
+                          )
+                        : null,
+                    icon: const Icon(Icons.redeem),
+                    label: const Text('Stake'),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: teams?.enough == true
-                    ? () => context.go('/groups/$groupId/session/teams/record')
-                    : null,
-                child: const Text('Start match'),
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: teams?.enough == true
+                  ? () => context.go('/groups/$groupId/session/teams/record')
+                  : null,
+              child: const Text('Start match'),
+            ),
+          ],
         ),
       ),
     );
@@ -134,7 +131,7 @@ class _Teams extends StatelessWidget {
   Widget build(BuildContext context) {
     final small = Theme.of(context).textTheme.bodySmall;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: pagePadding(context),
       children: [
         SegmentedButton<MatchType>(
           showSelectedIcon: false,
@@ -252,7 +249,6 @@ class _TeamCard extends StatelessWidget {
                 Text(
                   average,
                   style: text.titleMedium?.copyWith(
-                    fontSize: 17,
                     fontFeatures: tabularFigures,
                   ),
                 ),
@@ -343,6 +339,7 @@ class _Versus extends StatelessWidget {
       ),
       child: const Text(
         'VS',
+        textScaler: TextScaler.noScaling,
         style: TextStyle(
           color: AppColors.onFill,
           fontSize: 14,
@@ -374,7 +371,7 @@ class _BalanceBar extends StatelessWidget {
         Icons.warning_amber_rounded,
       ),
       Fairness.cooked => (
-        AppColors.coral,
+        AppColors.coralText,
         AppColors.onFill,
         Icons.local_fire_department,
       ),

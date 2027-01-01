@@ -49,3 +49,6 @@ app.*.map.json
 
 # Rules tests
 test/rules/node_modules/
+
+# Firebase Hosting cache
+.firebase/

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/page.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../view_models/auth_view_model.dart';
@@ -18,6 +19,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _creating = false;
+  bool _showPassword = false;
 
   @override
   void dispose() {
@@ -59,9 +61,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           key: _formKey,
           child: AutofillGroup(
             child: ListView(
-              padding: const EdgeInsets.all(24),
+              padding: pagePadding(context, top: 24, side: 24, width: 448),
               children: [
-                const SizedBox(height: 48),
+                const SizedBox(height: 32),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    width: 64,
+                    height: 64,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+                const SizedBox(height: 20),
                 Text('Court IQ', style: text.headlineSmall),
                 const SizedBox(height: 4),
                 Text(
@@ -93,8 +105,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _password,
-                  decoration: const InputDecoration(labelText: 'Password'),
-                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _showPassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                      ),
+                      tooltip: _showPassword
+                          ? 'Hide password'
+                          : 'Show password',
+                      onPressed: () =>
+                          setState(() => _showPassword = !_showPassword),
+                    ),
+                  ),
+                  obscureText: !_showPassword,
                   textInputAction: TextInputAction.done,
                   autofillHints: [
                     _creating

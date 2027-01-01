@@ -8,6 +8,7 @@ import '../../core/group_nav_bar.dart';
 import '../../core/group_title.dart';
 import '../../core/loading.dart';
 import '../../core/match_scoreboard.dart';
+import '../../core/page.dart';
 import '../../core/theme.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../../ranks/widgets/rating_mode_switch.dart';
@@ -31,7 +32,7 @@ class RecentMatchesScreen extends ConsumerWidget {
     final player = profileAsync.value?.name;
     final from = '${profilePath(groupId, uid)}/matches';
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageBar(
         title: GroupTitle(
           title: 'Recent matches',
           groupName: player == null ? groupName : '$player · $groupName',
@@ -42,18 +43,11 @@ class RecentMatchesScreen extends ConsumerWidget {
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
         data: (profile) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          padding: pagePadding(context),
           children: [
             const RatingModeSwitch(),
             if (profile.days.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text(
-                  profile.empty,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
+              EmptyState(icon: Icons.history, title: profile.empty),
             for (final day in profile.days) ...[
               const SizedBox(height: 16),
               Padding(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/page.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../view_models/create_join_view_model.dart';
@@ -62,13 +63,13 @@ class _CreateJoinScreenState extends ConsumerState<CreateJoinScreen> {
     final state = ref.watch(createJoinViewModelProvider);
     final created = state.value;
     return Scaffold(
-      appBar: AppBar(title: Text(_joining ? 'Join a group' : 'New group')),
+      appBar: PageBar(title: Text(_joining ? 'Join a group' : 'New group')),
       body: created != null
           ? _Created(group: created)
           : Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: pagePadding(context),
                 children: [
                   SegmentedButton<bool>(
                     showSelectedIcon: false,
@@ -132,7 +133,7 @@ class _Created extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: pagePadding(context),
       children: [
         Text('Group created', style: text.titleLarge),
         const SizedBox(height: 4),

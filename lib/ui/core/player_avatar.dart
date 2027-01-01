@@ -20,6 +20,8 @@ class PlayerAvatar extends StatelessWidget {
       decoration: BoxDecoration(color: tint.background, shape: BoxShape.circle),
       child: Text(
         initials(name),
+        // The circle doesn't grow with the text size, so neither do these.
+        textScaler: TextScaler.noScaling,
         style: TextStyle(
           color: tint.foreground,
           fontSize: size * 0.35,

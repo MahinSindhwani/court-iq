@@ -26,7 +26,7 @@ class StakeTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.coral),
+        border: Border.all(color: AppColors.coralText),
       ),
       child: Row(
         children: [

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
+import '../../core/page.dart';
 import '../../core/theme.dart';
 import '../../session/view_models/session_view_model.dart';
 import '../../stakes/view_models/stakes_view_model.dart';
@@ -67,10 +68,10 @@ class RecordMatchScreen extends ConsumerWidget {
               )
               .value;
     if (message == null && match == null) {
-      return Scaffold(appBar: AppBar(), body: const Loading());
+      return Scaffold(appBar: PageBar(), body: const Loading());
     }
     return Scaffold(
-      appBar: AppBar(title: Text(editing ? 'Edit score' : 'Record match')),
+      appBar: PageBar(title: Text(editing ? 'Edit score' : 'Record match')),
       body: message != null
           ? Center(
               child: Text(
@@ -94,31 +95,26 @@ class RecordMatchScreen extends ConsumerWidget {
             ),
       bottomNavigationBar: message != null
           ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (match!.error != null) ...[
-                      ErrorMessage(error: match.error!),
-                      const SizedBox(height: 8),
-                    ],
-                    FilledButton(
-                      onPressed: match.canSave
-                          ? () => _save(context, ref)
-                          : null,
-                      child: Text(
-                        match.saving
-                            ? 'Saving…'
-                            : editing
-                            ? 'Save changes'
-                            : 'Save match',
-                      ),
-                    ),
+          : PageBottom(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (match!.error != null) ...[
+                    ErrorMessage(error: match.error!),
+                    const SizedBox(height: 8),
                   ],
-                ),
+                  FilledButton(
+                    onPressed: match.canSave ? () => _save(context, ref) : null,
+                    child: Text(
+                      match.saving
+                          ? 'Saving…'
+                          : editing
+                          ? 'Save changes'
+                          : 'Save match',
+                    ),
+                  ),
+                ],
               ),
             ),
     );
@@ -136,7 +132,7 @@ class _Form extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: pagePadding(context),
       children: [
         Text(match.title, style: text.bodySmall),
         const SizedBox(height: 14),
@@ -214,10 +210,10 @@ class _TeamHeader extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(56, 10, 44, 4),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [team(playersA), team(playersB)],
+        children: [team(playersA), const SizedBox(width: 12), team(playersB)],
       ),
     );
   }
@@ -247,19 +243,32 @@ class _SetRow extends StatelessWidget {
         ? AppColors.green
         : AppColors.textSecondary;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 0, 6),
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // The label has its own line, so the steppers fit a small phone.
+          SizedBox(
+            height: 40,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'SET ${index + 1}',
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                ),
+                if (match.canRemoveSet)
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20),
+                    tooltip: 'Remove set',
+                    onPressed: () => viewModel.removeSet(index),
+                  ),
+              ],
+            ),
+          ),
           Row(
             children: [
-              SizedBox(
-                width: 44,
-                child: Text(
-                  'SET ${index + 1}',
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              ),
               Expanded(
                 child: _Stepper(
                   points: set.a,
@@ -270,6 +279,7 @@ class _SetRow extends StatelessWidget {
                   onPlus: () => viewModel.addPoint(index, teamA: true),
                 ),
               ),
+              const SizedBox(width: 12),
               Expanded(
                 child: _Stepper(
                   points: set.b,
@@ -280,21 +290,11 @@ class _SetRow extends StatelessWidget {
                   onPlus: () => viewModel.addPoint(index, teamA: false),
                 ),
               ),
-              SizedBox(
-                width: 44,
-                child: match.canRemoveSet
-                    ? IconButton(
-                        icon: const Icon(Icons.close, size: 18),
-                        tooltip: 'Remove set',
-                        onPressed: () => viewModel.removeSet(index),
-                      )
-                    : null,
-              ),
             ],
           ),
           if (problem != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(0, 6, 12, 2),
+              padding: const EdgeInsets.only(top: 6),
               child: Text(
                 problem,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -335,12 +335,17 @@ class _Stepper extends StatelessWidget {
           tooltip: 'Minus a point',
           onTap: onMinus,
         ),
-        SizedBox(
-          width: 40,
-          child: _ScoreField(
-            points: points,
-            color: color,
-            onChanged: onChanged,
+        Flexible(
+          child: SizedBox(
+            width: 52,
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.2,
+              child: _ScoreField(
+                points: points,
+                color: color,
+                onChanged: onChanged,
+              ),
+            ),
           ),
         ),
         _StepButton(icon: Icons.add, tooltip: 'Add a point', onTap: onPlus),
@@ -363,12 +368,12 @@ class _StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton.filledTonal(
-      icon: Icon(icon, size: 16),
+      icon: Icon(icon, size: 20),
       tooltip: tooltip,
       onPressed: onTap,
       style: IconButton.styleFrom(
-        minimumSize: const Size(34, 34),
-        fixedSize: const Size(34, 34),
+        minimumSize: const Size(44, 44),
+        fixedSize: const Size(44, 44),
         padding: EdgeInsets.zero,
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.text,
@@ -426,7 +431,7 @@ class _ScoreFieldState extends State<_ScoreField> {
       ),
       onChanged: (text) => widget.onChanged(int.tryParse(text) ?? 0),
       style: TextStyle(
-        fontSize: 24,
+        fontSize: 26,
         fontWeight: FontWeight.w800,
         color: widget.color,
         fontFeatures: tabularFigures,

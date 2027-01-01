@@ -5,6 +5,7 @@ import '../../core/error_message.dart';
 import '../../core/group_nav_bar.dart';
 import '../../core/group_title.dart';
 import '../../core/loading.dart';
+import '../../core/page.dart';
 import '../../core/theme.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../view_models/stakes_view_model.dart';
@@ -20,15 +21,14 @@ class StakesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(stakeViewModelProvider(groupId), (previous, next) {
       if (next.hasError && !next.isLoading) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(next.error.toString())));
+        showMessage(ScaffoldMessenger.of(context), next.error.toString());
       }
     });
     final groupName = ref.watch(groupProvider(groupId)).value?.name ?? '';
     final viewAsync = ref.watch(stakesViewProvider(groupId));
     final busy = ref.watch(stakeViewModelProvider(groupId)).isLoading;
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageBar(
         title: GroupTitle(title: 'Stakes', groupName: groupName),
       ),
       body: viewAsync.when(
@@ -36,16 +36,13 @@ class StakesScreen extends ConsumerWidget {
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
         data: (view) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          padding: pagePadding(context),
           children: [
             if (view.owe.isEmpty && view.owed.isEmpty && view.settled.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text(
-                  'No stakes yet. Add one on the Team maker.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+              const EmptyState(
+                icon: Icons.redeem,
+                title: 'No stakes yet',
+                message: 'Add one when you make teams.',
               ),
             if (view.owe.isNotEmpty)
               _Section(title: 'You owe', lines: view.owe),

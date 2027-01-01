@@ -7,6 +7,7 @@ import '../../core/delta_chip.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
+import '../../core/page.dart';
 import '../../core/theme.dart';
 import '../../stakes/view_models/stakes_view_model.dart';
 import '../view_models/match_result_view_model.dart';
@@ -54,7 +55,7 @@ class MatchResultScreen extends ConsumerWidget {
     final command = ref.watch(matchResultViewModelProvider(_key));
     final busy = command.isLoading;
     return Scaffold(
-      appBar: AppBar(title: const Text('Match result')),
+      appBar: PageBar(title: const Text('Match result')),
       body: viewAsync.when(
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
@@ -70,50 +71,47 @@ class MatchResultScreen extends ConsumerWidget {
                     )
             : _Result(view: view),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (command.hasError) ...[
-                ErrorMessage(error: command.error!),
-                const SizedBox(height: 8),
-              ],
-              if (actions.editLabel != null) ...[
-                OutlinedButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () => context.go('$from/matches/$matchId/edit'),
-                  icon: const Icon(Icons.edit_outlined),
-                  label: Text(actions.editLabel!),
-                ),
-                const SizedBox(height: 12),
-              ],
-              if (actions.canDelete) ...[
-                OutlinedButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () => _delete(
-                          context,
-                          ref,
-                          isAdmin: viewAsync.value?.isAdmin ?? false,
-                        ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.coralText,
-                  ),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Delete match'),
-                ),
-                const SizedBox(height: 12),
-              ],
-              FilledButton(
-                onPressed: () => _done(context),
-                child: const Text('Done'),
-              ),
+      bottomNavigationBar: PageBottom(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (command.hasError) ...[
+              ErrorMessage(error: command.error!),
+              const SizedBox(height: 8),
             ],
-          ),
+            if (actions.editLabel != null) ...[
+              OutlinedButton.icon(
+                onPressed: busy
+                    ? null
+                    : () => context.go('$from/matches/$matchId/edit'),
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(actions.editLabel!),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (actions.canDelete) ...[
+              OutlinedButton.icon(
+                onPressed: busy
+                    ? null
+                    : () => _delete(
+                        context,
+                        ref,
+                        isAdmin: viewAsync.value?.isAdmin ?? false,
+                      ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.coralText,
+                ),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Delete match'),
+              ),
+              const SizedBox(height: 12),
+            ],
+            FilledButton(
+              onPressed: () => _done(context),
+              child: const Text('Done'),
+            ),
+          ],
         ),
       ),
     );
@@ -128,7 +126,7 @@ class _Result extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: pagePadding(context),
       children: [
         _Winner(view: view),
         const SizedBox(height: 12),
@@ -174,7 +172,7 @@ class _StakeBanner extends StatelessWidget {
                 Text(
                   stake.title,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: color,
                   ),
@@ -251,7 +249,7 @@ class _Sets extends StatelessWidget {
       ),
     );
     TextStyle score(bool won) => TextStyle(
-      fontSize: 22,
+      fontSize: 20,
       fontWeight: FontWeight.w800,
       color: won ? AppColors.green : AppColors.textSecondary,
       fontFeatures: tabularFigures,
@@ -265,7 +263,7 @@ class _Sets extends StatelessWidget {
             // The team cards below name the players.
             Row(
               children: [
-                const SizedBox(width: 52),
+                SizedBox(width: scaled(context, 52)),
                 cell('TEAM A', style: text.labelSmall),
                 cell('TEAM B', style: text.labelSmall),
               ],
@@ -276,7 +274,7 @@ class _Sets extends StatelessWidget {
                 child: Row(
                   children: [
                     SizedBox(
-                      width: 52,
+                      width: scaled(context, 52),
                       child: Text(set.label, style: text.labelSmall),
                     ),
                     cell(set.a, style: score(set.aWon)),

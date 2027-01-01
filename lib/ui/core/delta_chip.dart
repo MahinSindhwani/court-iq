@@ -24,7 +24,7 @@ class DeltaChip extends StatelessWidget {
         text,
         style: TextStyle(
           color: foreground,
-          fontSize: 13,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
           fontFeatures: tabularFigures,
         ),

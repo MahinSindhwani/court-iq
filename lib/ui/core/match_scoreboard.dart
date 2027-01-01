@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'delta_chip.dart';
+import 'page.dart';
 import 'theme.dart';
 
 /// One match as a scoreboard: each team on its own line with its points in
@@ -87,27 +88,48 @@ class _Team extends StatelessWidget {
         ? AppColors.textSecondary
         : AppColors.text;
     final style = TextStyle(
-      fontSize: 15,
+      fontSize: 14,
       fontWeight: won ? FontWeight.w700 : FontWeight.w400,
       color: color,
       fontFeatures: tabularFigures,
     );
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            name,
-            style: style,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        for (final score in scores)
-          SizedBox(
-            width: 30,
+    final scoreWidth = scaled(context, 27, max: 1.3);
+    final label = Text(
+      name,
+      style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final points = [
+      for (final score in scores)
+        SizedBox(
+          width: scoreWidth,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
             child: Text(score, style: style, textAlign: TextAlign.right),
           ),
-      ],
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final room = constraints.maxWidth - scoreWidth * scores.length;
+        if (room >= scaled(context, 64)) {
+          return Row(
+            children: [
+              Expanded(child: label),
+              ...points,
+            ],
+          );
+        }
+        // Many sets on a small phone: the points go under the name.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            label,
+            Wrap(alignment: WrapAlignment.end, children: points),
+          ],
+        );
+      },
     );
   }
 }

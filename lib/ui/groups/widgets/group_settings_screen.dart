@@ -6,6 +6,7 @@ import '../../core/confirm_dialog.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
+import '../../core/page.dart';
 import '../../core/theme.dart';
 import '../view_models/group_settings_view_model.dart';
 import '../view_models/group_view_model.dart';
@@ -25,7 +26,7 @@ class GroupSettingsScreen extends ConsumerWidget {
     // The session page below keeps the group loaded, so the name is ready.
     final name = ref.watch(groupProvider(groupId)).value?.name ?? '';
     return Scaffold(
-      appBar: AppBar(title: Text(name)),
+      appBar: PageBar(title: Text(name)),
       body: settingsAsync.when(
         loading: () => const Loading(),
         error: (error, stackTrace) =>
@@ -80,7 +81,7 @@ class _Body extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final busy = command.isLoading;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: pagePadding(context),
       children: [
         Text('INVITE CODE', style: text.labelSmall),
         const SizedBox(height: 8),

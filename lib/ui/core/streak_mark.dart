@@ -12,6 +12,15 @@ class StreakMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final label = Text(
+      text,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: AppColors.coralText,
+        fontFeatures: tabularFigures,
+      ),
+    );
     final mark = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -21,15 +30,8 @@ class StreakMark extends StatelessWidget {
           color: AppColors.coral,
         ),
         const SizedBox(width: 2),
-        Text(
-          text,
-          style: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.coralText,
-            fontFeatures: tabularFigures,
-          ),
-        ),
+        // Only a chip has a width to fit in.
+        if (chip) Flexible(child: label) else label,
       ],
     );
     if (!chip) return mark;

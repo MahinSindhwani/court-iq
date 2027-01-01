@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/page.dart';
+
 /// A group's invite code with a copy button.
 class InviteCodeCard extends StatelessWidget {
   const InviteCodeCard({super.key, required this.code});
@@ -16,7 +18,7 @@ class InviteCodeCard extends StatelessWidget {
       // A browser can refuse access to the clipboard.
       message = "Couldn't copy it. The code is $code.";
     }
-    messenger.showSnackBar(SnackBar(content: Text(message)));
+    showMessage(messenger, message);
   }
 
   @override

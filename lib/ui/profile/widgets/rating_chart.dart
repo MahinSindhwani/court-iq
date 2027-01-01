@@ -11,14 +11,24 @@ class RatingChart extends StatelessWidget {
 
   final ProfileView profile;
 
+  /// Whether the first third of the chart runs above [rating], so the line's
+  /// label goes below it, out of the way.
+  bool _startsAbove(double rating) {
+    final early = profile.points.take((profile.points.length / 3).ceil() + 1);
+    return early.fold(0.0, (sum, point) => sum + point.rating - rating) > 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final points = profile.points;
     final last = points.last.match.toDouble();
-    final labelStyle = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(fontSize: 10, fontWeight: FontWeight.w600);
+    final labelStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      backgroundColor: AppColors.card.withValues(alpha: 0.85),
+    );
     return SizedBox(
-      height: 150,
+      height: 180,
       child: LineChart(
         LineChartData(
           minX: 0,
@@ -47,7 +57,9 @@ class RatingChart extends StatelessWidget {
                   dashArray: const [4, 4],
                   label: HorizontalLineLabel(
                     show: true,
-                    alignment: Alignment.topLeft,
+                    alignment: _startsAbove(line.rating)
+                        ? Alignment.bottomLeft
+                        : Alignment.topLeft,
                     style: labelStyle,
                     labelResolver: (_) => line.label,
                   ),

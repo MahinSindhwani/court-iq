@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../ui/auth/widgets/auth_gate.dart';
@@ -32,6 +33,7 @@ final router = GoRouter(
         ),
         _page(
           path: ':gid/session',
+          tab: true,
           builder: (context, state) =>
               SessionScreen(groupId: state.pathParameters['gid']!),
           routes: [
@@ -57,6 +59,7 @@ final router = GoRouter(
         ),
         _page(
           path: ':gid/leaderboard',
+          tab: true,
           builder: (context, state) =>
               LeaderboardScreen(groupId: state.pathParameters['gid']!),
           routes: [
@@ -74,6 +77,7 @@ final router = GoRouter(
         ),
         _page(
           path: ':gid/profile',
+          tab: true,
           builder: (context, state) =>
               ProfileScreen(groupId: state.pathParameters['gid']!),
           routes: [
@@ -90,14 +94,28 @@ final router = GoRouter(
   ],
 );
 
-/// A route whose page asks for a sign-in first.
+/// A route whose page asks for a sign-in first. The bottom bar's tabs fade
+/// into each other instead of sliding like a new page.
 GoRoute _page({
   required String path,
   required GoRouterWidgetBuilder builder,
   List<RouteBase> routes = const [],
+  bool tab = false,
 }) => GoRoute(
   path: path,
-  builder: (context, state) => AuthGate(child: builder(context, state)),
+  builder: tab
+      ? null
+      : (context, state) => AuthGate(child: builder(context, state)),
+  pageBuilder: tab
+      ? (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          transitionDuration: const Duration(milliseconds: 150),
+          reverseTransitionDuration: const Duration(milliseconds: 150),
+          transitionsBuilder: (context, animation, _, child) =>
+              FadeTransition(opacity: animation, child: child),
+          child: AuthGate(child: builder(context, state)),
+        )
+      : null,
   routes: routes,
 );
 

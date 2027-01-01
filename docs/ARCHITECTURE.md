@@ -64,7 +64,7 @@ final groupRepositoryProvider = Provider<GroupRepository>(
 );
 ```
 
-**Live data**: a `StreamProvider` that watches `authStateProvider`, so it restarts after each sign-in.
+**Live data**: a `StreamProvider` that watches `authStateProvider`, so it restarts after each sign-in. A group's data is wrapped in `ref.keepData`, which keeps it for 5 minutes after the last screen using it closes.
 
 **Commands**: an `AsyncNotifier<void>` with the `_run` helper and `ref.mounted` checks. `.autoDispose` for forms.
 

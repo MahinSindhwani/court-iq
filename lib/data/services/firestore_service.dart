@@ -1,7 +1,18 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class FirestoreService {
+  FirestoreService() {
+    // Phones save data on the device by default; the web has to ask for it.
+    if (kIsWeb) {
+      _db.settings = const Settings(
+        persistenceEnabled: true,
+        webPersistentTabManager: WebPersistentMultipleTabManager(),
+      );
+    }
+  }
+
   final _db = FirebaseFirestore.instance;
 
   /// A new random document id in the collection, without writing anything.

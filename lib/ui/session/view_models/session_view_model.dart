@@ -12,6 +12,7 @@ import '../../../domain/models/player_rating.dart';
 import '../../../domain/models/member.dart';
 import '../../../domain/models/session.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
+import '../../core/keep_data.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../../ranks/view_models/ratings_view_model.dart';
 import '../../record/view_models/record_match_view_model.dart';
@@ -20,7 +21,9 @@ import '../../record/view_models/record_match_view_model.dart';
 final openSessionProvider = StreamProvider.autoDispose.family<Session?, String>(
   (ref, groupId) {
     ref.watch(authStateProvider);
-    return ref.watch(sessionRepositoryProvider).watchOpenSession(groupId);
+    return ref.keepData(
+      ref.watch(sessionRepositoryProvider).watchOpenSession(groupId),
+    );
   },
 );
 
@@ -30,7 +33,7 @@ final matchesProvider = StreamProvider.autoDispose.family<List<Match>, String>((
   groupId,
 ) {
   ref.watch(authStateProvider);
-  return ref.watch(matchRepositoryProvider).watchMatches(groupId);
+  return ref.keepData(ref.watch(matchRepositoryProvider).watchMatches(groupId));
 });
 
 class SessionPlayer {

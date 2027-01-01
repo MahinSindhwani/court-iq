@@ -10,6 +10,7 @@ import '../../../domain/models/player_rating.dart';
 import '../../../domain/models/rank.dart';
 import '../../../domain/models/session.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
+import '../../core/keep_data.dart';
 import '../../record/view_models/record_match_view_model.dart';
 import '../../session/view_models/session_view_model.dart';
 
@@ -184,7 +185,9 @@ Map<String, PlayerRating> computeRatings(
 final sessionsProvider = StreamProvider.autoDispose
     .family<List<Session>, String>((ref, groupId) {
       ref.watch(authStateProvider);
-      return ref.watch(sessionRepositoryProvider).watchSessions(groupId);
+      return ref.keepData(
+        ref.watch(sessionRepositoryProvider).watchSessions(groupId),
+      );
     });
 
 typedef Ratings = Map<MatchType, Map<String, PlayerRating>>;

@@ -58,7 +58,7 @@ flutter pub get
 flutter run                      # connected phone, emulator or simulator
 flutter run -d chrome            # web
 flutter build apk --release      # Android
-flutter build web                # web
+flutter build web --wasm         # web
 firebase deploy --only hosting   # puts build/web online
 ```
 

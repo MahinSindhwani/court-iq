@@ -1,3 +1,5 @@
+<img src="docs/images/logo.svg" alt="Court IQ logo" width="120">
+
 # Court IQ
 
 Court IQ is a Flutter + Firebase app for groups of friends who play badminton together, on iPhone, Android and the web. It makes fair teams, records every match set by set, and gives everyone a rating and a rank.

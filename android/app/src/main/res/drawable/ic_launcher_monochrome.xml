@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shuttle in one colour, for themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.085"
+        android:scaleY="0.085"
+        android:translateX="7.67"
+        android:translateY="13.20">
+        <path
+            android:pathData="M384,590 L512,232 A56,56 0 0 1 615,277 L640,300 L545,420 L402,596 Z"
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.5" />
+        <path
+            android:pathData="M438,622 L700,346 A49,49 0 0 1 768,426 L602,540 L460,642 Z"
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.5" />
+        <path
+            android:pathData="M356,576 C369,561 371,545 373,522 L409.5,216 A53.5,53.5 0 0 1 515,224 C515,240 511,252 505,270 L387,594 Z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M413,604 C432,590 441,574 452,552 L608,287 A55.5,55.5 0 0 1 701,345 L440,624 Z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M468,656 C486,642 502,628 520,610 C546,584 574,560 604,538 L754,435 A46.5,46.5 0 0 1 794,516 C784,523 772,529 758,536 L522,652 C506,660 497,667 487,680 Z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M317,611 C370,612 432,662 462,717 C447,741 437,755 421,767 A91,91 0 0 1 300,767 C264,736 262,682 290,645 Z"
+            android:fillColor="#FFFFFF" />
+    </group>
+</vector>

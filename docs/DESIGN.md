@@ -184,4 +184,4 @@ Shared pieces (in `lib/ui/core/`):
 - Team cards face each other around a dark "VS" circle; the player picked for a swap gets a green outline.
 - Scores use large +/− steppers; an invalid set turns coral with a one-line reason and Save stays disabled.
 - Unranked players show a progress bar to 5 games; inactive players are greyed out.
-- App icon: a large white shuttle on a full court-green background. On Android it's an adaptive icon, so it fills the launcher's shape; iOS and web still need it. App label: Court IQ.
+- App icon: a white and mint shuttle on a court-green gradient, the same on iOS, Android and the web. On Android it's an adaptive icon, so it fills the launcher's shape. The source is `images/logo.svg`. App label: Court IQ.

@@ -1,10 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/page_scaffold.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../core/error_message.dart';
-import '../../core/group_nav_bar.dart';
-import '../../core/group_title.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
 import '../../core/page.dart';
@@ -29,33 +29,24 @@ class HeadToHeadScreen extends ConsumerWidget {
       headToHeadProvider((groupId: groupId, uid: uid ?? me)),
     );
     final player = viewAsync.value?.name;
-    return Scaffold(
-      appBar: PageBar(
-        title: GroupTitle(
-          title: 'Head-to-head',
-          groupName: player == null ? groupName : '$player · $groupName',
-        ),
-      ),
+    return PageScaffold(
+      title: 'Head-to-head',
+      subtitle: player ?? groupName,
       body: viewAsync.when(
         skipLoadingOnReload: true,
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
-        data: (view) => ListView(
-          padding: pagePadding(context),
+        data: (view) => PageList(
           children: [
             const RatingModeSwitch(),
             if (view.against.isEmpty)
-              EmptyState(icon: Icons.people_outline, title: view.empty),
+              EmptyState(icon: CupertinoIcons.person_2, title: view.empty),
             if (view.against.isNotEmpty)
               _Section(title: 'Against', rows: view.against),
             if (view.partners.isNotEmpty)
               _Section(title: 'With', rows: view.partners),
           ],
         ),
-      ),
-      bottomNavigationBar: GroupNavBar(
-        groupId: groupId,
-        current: uid == null ? GroupTab.profile : GroupTab.leaderboard,
       ),
     );
   }
@@ -111,7 +102,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     const bold = TextStyle(
-      fontSize: 14,
+      fontSize: 15,
       fontWeight: FontWeight.w700,
       fontFeatures: tabularFigures,
     );
@@ -165,7 +156,12 @@ class _Row extends StatelessWidget {
                   children: [
                     Expanded(child: _RecordBar(record: row.record)),
                     const SizedBox(width: 8),
-                    Text(row.played, style: text.bodySmall),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: scaled(context, 84),
+                      ),
+                      child: Text(row.played, style: text.bodySmall),
+                    ),
                   ],
                 ),
               ],

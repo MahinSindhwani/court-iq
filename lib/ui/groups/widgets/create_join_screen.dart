@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/segments.dart';
+import '../../core/page_scaffold.dart';
 import '../../core/page.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
@@ -62,32 +64,28 @@ class _CreateJoinScreenState extends ConsumerState<CreateJoinScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(createJoinViewModelProvider);
     final created = state.value;
-    return Scaffold(
-      appBar: PageBar(title: Text(_joining ? 'Join a group' : 'New group')),
+    return PageScaffold(
+      title: _joining ? 'Join a group' : 'New group',
       body: created != null
           ? _Created(group: created)
           : Form(
               key: _formKey,
-              child: ListView(
-                padding: pagePadding(context),
+              child: PageList(
                 children: [
-                  SegmentedButton<bool>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('Create')),
-                      ButtonSegment(value: true, label: Text('Join')),
-                    ],
-                    selected: {_joining},
-                    onSelectionChanged: state.isLoading
-                        ? null
-                        : (value) => _switchMode(value.first),
+                  Segments(
+                    labels: const {false: 'Create', true: 'Join'},
+                    value: _joining,
+                    disabled: state.isLoading
+                        ? const {false, true}
+                        : const <bool>{},
+                    onChanged: _switchMode,
                   ),
                   const SizedBox(height: 24),
                   if (_joining)
                     TextFormField(
                       controller: _code,
                       decoration: const InputDecoration(
-                        labelText: 'Invite code',
+                        hintText: 'Invite code',
                       ),
                       textCapitalization: TextCapitalization.characters,
                       maxLength: 6,
@@ -97,9 +95,7 @@ class _CreateJoinScreenState extends ConsumerState<CreateJoinScreen> {
                   else
                     TextFormField(
                       controller: _name,
-                      decoration: const InputDecoration(
-                        labelText: 'Group name',
-                      ),
+                      decoration: const InputDecoration(hintText: 'Group name'),
                       textCapitalization: TextCapitalization.words,
                       onFieldSubmitted: (_) => _submit(),
                       validator: validateGroupName,
@@ -132,8 +128,7 @@ class _Created extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return ListView(
-      padding: pagePadding(context),
+    return PageList(
       children: [
         Text('Group created', style: text.titleLarge),
         const SizedBox(height: 4),

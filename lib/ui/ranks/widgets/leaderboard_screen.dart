@@ -1,10 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/page_scaffold.dart';
 import '../../core/error_message.dart';
-import '../../core/group_nav_bar.dart';
-import '../../core/group_title.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
@@ -28,18 +28,19 @@ class LeaderboardScreen extends ConsumerWidget {
     // stays selected and Back returns here.
     void open(String uid) =>
         context.go('/groups/$groupId/leaderboard/players/$uid');
-    return Scaffold(
-      appBar: PageBar(
-        title: GroupTitle(title: 'Leaderboard', groupName: name),
-      ),
+    return PageScaffold(
+      title: 'Leaderboard',
+      subtitle: name,
+      large: true,
+      onBack: () => context.go('/groups'),
+      backLabel: 'Groups',
       body: boardAsync.when(
         // Switching Singles and Doubles keeps the old board until the new one
         // is ready.
         skipLoadingOnReload: true,
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
-        data: (board) => ListView(
-          padding: pagePadding(context),
+        data: (board) => PageList(
           children: [
             const RatingModeSwitch(),
             const SizedBox(height: 12),
@@ -81,10 +82,6 @@ class LeaderboardScreen extends ConsumerWidget {
               ),
           ],
         ),
-      ),
-      bottomNavigationBar: GroupNavBar(
-        groupId: groupId,
-        current: GroupTab.leaderboard,
       ),
     );
   }
@@ -178,7 +175,7 @@ class _Step extends StatelessWidget {
         child: Column(
           children: [
             if (first)
-              Icon(Icons.workspace_premium, color: tint.foreground, size: 22),
+              Icon(CupertinoIcons.rosette, color: tint.foreground, size: 22),
             const SizedBox(height: 4),
             // Your spot gets a green ring.
             player.isMe
@@ -205,7 +202,7 @@ class _Step extends StatelessWidget {
                 Flexible(
                   child: Text(
                     player.name,
-                    style: text.titleMedium?.copyWith(fontSize: 14),
+                    style: text.titleMedium?.copyWith(fontSize: 15),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -220,7 +217,7 @@ class _Step extends StatelessWidget {
               player.rating,
               style: const TextStyle(
                 fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontFeatures: tabularFigures,
               ),
             ),
@@ -242,7 +239,7 @@ class _Step extends StatelessWidget {
                 player.place,
                 style: TextStyle(
                   fontSize: 20,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: tint.foreground,
                 ),
               ),

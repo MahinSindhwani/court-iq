@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -86,7 +87,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 if (_creating) ...[
                   TextFormField(
                     controller: _name,
-                    decoration: const InputDecoration(labelText: 'Name'),
+                    decoration: const InputDecoration(hintText: 'Name'),
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.name],
@@ -96,7 +97,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 ],
                 TextFormField(
                   controller: _email,
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  decoration: const InputDecoration(hintText: 'Email'),
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
@@ -106,12 +107,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 TextFormField(
                   controller: _password,
                   decoration: InputDecoration(
-                    labelText: 'Password',
+                    hintText: 'Password',
                     suffixIcon: IconButton(
                       icon: Icon(
                         _showPassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
+                            ? CupertinoIcons.eye_slash
+                            : CupertinoIcons.eye,
                       ),
                       tooltip: _showPassword
                           ? 'Hide password'

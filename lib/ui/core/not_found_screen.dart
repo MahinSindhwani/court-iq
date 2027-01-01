@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,7 +12,7 @@ class NotFoundScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: EmptyState(
-        icon: Icons.link_off,
+        icon: CupertinoIcons.link,
         title: 'Page not found',
         message: 'The link may be wrong or out of date.',
         action: FilledButton(

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../ui/auth/widgets/auth_gate.dart';
+import '../ui/core/group_tabs.dart';
 import '../ui/core/not_found_screen.dart';
 import '../ui/groups/widgets/create_join_screen.dart';
 import '../ui/groups/widgets/group_settings_screen.dart';
@@ -16,8 +17,12 @@ import '../ui/record/widgets/record_match_screen.dart';
 import '../ui/session/widgets/session_screen.dart';
 import '../ui/stakes/widgets/stakes_screen.dart';
 import '../ui/teams/widgets/team_maker_screen.dart';
+import 'ios_page.dart';
+
+final _root = GlobalKey<NavigatorState>();
 
 final router = GoRouter(
+  navigatorKey: _root,
   initialLocation: '/groups',
   errorBuilder: (context, state) => const NotFoundScreen(),
   routes: [
@@ -31,61 +36,96 @@ final router = GoRouter(
             join: state.uri.queryParameters['mode'] == 'join',
           ),
         ),
-        _page(
-          path: ':gid/session',
-          tab: true,
-          builder: (context, state) =>
-              SessionScreen(groupId: state.pathParameters['gid']!),
-          routes: [
-            _page(
-              path: 'settings',
-              builder: (context, state) =>
-                  GroupSettingsScreen(groupId: state.pathParameters['gid']!),
+        // The tabs. Pages that cover the tab bar open on the root navigator.
+        StatefulShellRoute.indexedStack(
+          pageBuilder: (context, state, shell) => IosPage(
+            key: state.pageKey,
+            child: AuthGate(
+              child: GroupTabs(
+                groupId: state.pathParameters['gid']!,
+                location: state.uri.toString(),
+                shell: shell,
+              ),
             ),
-            _page(
-              path: 'teams',
-              builder: (context, state) =>
-                  TeamMakerScreen(groupId: state.pathParameters['gid']!),
+          ),
+          // Only the first page's address is used from these; the group is
+          // always in the address being opened.
+          branches: [
+            StatefulShellBranch(
+              initialLocation: '/groups/_/session',
               routes: [
                 _page(
-                  path: 'record',
+                  path: ':gid/session',
                   builder: (context, state) =>
-                      RecordMatchScreen(groupId: state.pathParameters['gid']!),
+                      SessionScreen(groupId: state.pathParameters['gid']!),
+                  routes: [
+                    _page(
+                      path: 'settings',
+                      covers: true,
+                      builder: (context, state) => GroupSettingsScreen(
+                        groupId: state.pathParameters['gid']!,
+                      ),
+                    ),
+                    _page(
+                      path: 'teams',
+                      covers: true,
+                      builder: (context, state) => TeamMakerScreen(
+                        groupId: state.pathParameters['gid']!,
+                      ),
+                      routes: [
+                        _page(
+                          path: 'record',
+                          covers: true,
+                          builder: (context, state) => RecordMatchScreen(
+                            groupId: state.pathParameters['gid']!,
+                          ),
+                        ),
+                      ],
+                    ),
+                    _matchRoutes((gid, _) => '/groups/$gid/session'),
+                  ],
                 ),
               ],
             ),
-            _matchRoutes((gid, _) => '/groups/$gid/session'),
-          ],
-        ),
-        _page(
-          path: ':gid/leaderboard',
-          tab: true,
-          builder: (context, state) =>
-              LeaderboardScreen(groupId: state.pathParameters['gid']!),
-          routes: [
-            // Another player's profile, under the leaderboard so its tab
-            // stays selected and Back returns to it.
-            _page(
-              path: 'players/:uid',
-              builder: (context, state) => ProfileScreen(
-                groupId: state.pathParameters['gid']!,
-                uid: state.pathParameters['uid']!,
-              ),
-              routes: _profileRoutes(),
+            StatefulShellBranch(
+              initialLocation: '/groups/_/leaderboard',
+              routes: [
+                _page(
+                  path: ':gid/leaderboard',
+                  builder: (context, state) =>
+                      LeaderboardScreen(groupId: state.pathParameters['gid']!),
+                  routes: [
+                    // Another player's profile, under the leaderboard so its tab
+                    // stays selected and Back returns to it.
+                    _page(
+                      path: 'players/:uid',
+                      builder: (context, state) => ProfileScreen(
+                        groupId: state.pathParameters['gid']!,
+                        uid: state.pathParameters['uid']!,
+                      ),
+                      routes: _profileRoutes(),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
-        _page(
-          path: ':gid/profile',
-          tab: true,
-          builder: (context, state) =>
-              ProfileScreen(groupId: state.pathParameters['gid']!),
-          routes: [
-            ..._profileRoutes(),
-            _page(
-              path: 'stakes',
-              builder: (context, state) =>
-                  StakesScreen(groupId: state.pathParameters['gid']!),
+            StatefulShellBranch(
+              initialLocation: '/groups/_/profile',
+              routes: [
+                _page(
+                  path: ':gid/profile',
+                  builder: (context, state) =>
+                      ProfileScreen(groupId: state.pathParameters['gid']!),
+                  routes: [
+                    ..._profileRoutes(),
+                    _page(
+                      path: 'stakes',
+                      builder: (context, state) =>
+                          StakesScreen(groupId: state.pathParameters['gid']!),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
@@ -94,28 +134,20 @@ final router = GoRouter(
   ],
 );
 
-/// A route whose page asks for a sign-in first. The bottom bar's tabs fade
-/// into each other instead of sliding like a new page.
+/// A route whose page asks for a sign-in first. One that [covers] the tab
+/// bar slides over it.
 GoRoute _page({
   required String path,
   required GoRouterWidgetBuilder builder,
   List<RouteBase> routes = const [],
-  bool tab = false,
+  bool covers = false,
 }) => GoRoute(
   path: path,
-  builder: tab
-      ? null
-      : (context, state) => AuthGate(child: builder(context, state)),
-  pageBuilder: tab
-      ? (context, state) => CustomTransitionPage(
-          key: state.pageKey,
-          transitionDuration: const Duration(milliseconds: 150),
-          reverseTransitionDuration: const Duration(milliseconds: 150),
-          transitionsBuilder: (context, animation, _, child) =>
-              FadeTransition(opacity: animation, child: child),
-          child: AuthGate(child: builder(context, state)),
-        )
-      : null,
+  parentNavigatorKey: covers ? _root : null,
+  pageBuilder: (context, state) => IosPage(
+    key: state.pageKey,
+    child: AuthGate(child: builder(context, state)),
+  ),
   routes: routes,
 );
 
@@ -152,6 +184,7 @@ GoRoute _matchRoutes(
   String path = 'matches/:mid',
 }) => _page(
   path: path,
+  covers: true,
   builder: (context, state) => MatchResultScreen(
     groupId: state.pathParameters['gid']!,
     matchId: state.pathParameters['mid']!,
@@ -160,6 +193,7 @@ GoRoute _matchRoutes(
   routes: [
     _page(
       path: 'edit',
+      covers: true,
       builder: (context, state) => RecordMatchScreen(
         groupId: state.pathParameters['gid']!,
         matchId: state.pathParameters['mid']!,

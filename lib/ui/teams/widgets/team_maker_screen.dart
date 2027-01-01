@@ -1,7 +1,11 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/dialogs.dart';
+import '../../core/segments.dart';
+import '../../core/page_scaffold.dart';
 import '../../../domain/models/match_type.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
@@ -31,15 +35,17 @@ class TeamMakerScreen extends ConsumerWidget {
                 )),
               )
               .value;
-    return Scaffold(
-      appBar: PageBar(title: const Text('Make teams')),
+    return PageScaffold(
+      title: 'Make teams',
       body: teams == null
           ? const Loading()
           : !teams.enough
-          ? const EmptyState(
-              icon: Icons.group_add_outlined,
-              title: 'Not enough players',
-              message: 'Check in at least 2 players to make teams.',
+          ? const SafeArea(
+              child: EmptyState(
+                icon: CupertinoIcons.person_badge_plus,
+                title: 'Not enough players',
+                message: 'Check in at least 2 players to make teams.',
+              ),
             )
           : _Teams(
               teams: teams,
@@ -51,7 +57,7 @@ class TeamMakerScreen extends ConsumerWidget {
                       trailing: stake.canRemove
                           ? IconButton(
                               tooltip: 'Remove stake',
-                              icon: const Icon(Icons.close),
+                              icon: const Icon(CupertinoIcons.xmark),
                               color: AppColors.textSecondary,
                               onPressed: () => ref
                                   .read(
@@ -62,7 +68,7 @@ class TeamMakerScreen extends ConsumerWidget {
                           : null,
                     ),
             ),
-      bottomNavigationBar: PageBottom(
+      bottom: PageBottom(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -74,7 +80,7 @@ class TeamMakerScreen extends ConsumerWidget {
                     onPressed: teams?.canReroll == true
                         ? viewModel.reroll
                         : null,
-                    icon: const Icon(Icons.casino_outlined),
+                    icon: const Icon(CupertinoIcons.shuffle),
                     label: const Text('Re-roll'),
                   ),
                 ),
@@ -82,10 +88,8 @@ class TeamMakerScreen extends ConsumerWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: teams?.enough == true && stake == null
-                        ? () => showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            showDragHandle: true,
+                        ? () => showSheet<void>(
+                            context,
                             builder: (_) => AddStakeSheet(
                               groupId: groupId,
                               teamA: teams!.teamA,
@@ -100,7 +104,7 @@ class TeamMakerScreen extends ConsumerWidget {
                             ),
                           )
                         : null,
-                    icon: const Icon(Icons.redeem),
+                    icon: const Icon(CupertinoIcons.gift),
                     label: const Text('Stake'),
                   ),
                 ),
@@ -130,24 +134,16 @@ class _Teams extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final small = Theme.of(context).textTheme.bodySmall;
-    return ListView(
-      padding: pagePadding(context),
+    return PageList(
       children: [
-        SegmentedButton<MatchType>(
-          showSelectedIcon: false,
-          segments: [
-            const ButtonSegment(
-              value: MatchType.singles,
-              label: Text('Singles'),
-            ),
-            ButtonSegment(
-              value: MatchType.doubles,
-              label: const Text('Doubles'),
-              enabled: teams.canDoubles,
-            ),
-          ],
-          selected: {teams.type},
-          onSelectionChanged: (types) => viewModel.setType(types.first),
+        Segments(
+          labels: const {
+            MatchType.singles: 'Singles',
+            MatchType.doubles: 'Doubles',
+          },
+          value: teams.type,
+          disabled: {if (!teams.canDoubles) MatchType.doubles},
+          onChanged: viewModel.setType,
         ),
         const SizedBox(height: 14),
         Stack(
@@ -189,31 +185,64 @@ class _Teams extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final uid in teams.sittingOut)
-                // Selected like a team player: green border, light green fill.
-                ChoiceChip(
-                  label: Text(teams.name(uid)),
+                _BenchPlayer(
+                  name: teams.name(uid),
                   selected: teams.selected == uid,
-                  showCheckmark: false,
-                  selectedColor: AppColors.greenTint,
-                  labelStyle: TextStyle(
-                    color: teams.selected == uid
-                        ? AppColors.green
-                        : AppColors.text,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  side: teams.selected == uid
-                      ? const BorderSide(color: AppColors.green, width: 2)
-                      : null,
-                  onSelected: (_) => viewModel.tap(uid),
+                  onTap: () => viewModel.tap(uid),
                 ),
               for (final name in teams.onBreak)
-                Chip(label: Text('$name (on a break)', style: small)),
+                _BenchPlayer(name: '$name (on a break)'),
             ],
           ),
           const SizedBox(height: 8),
         ],
         if (teams.hint.isNotEmpty) Text(teams.hint, style: small),
       ],
+    );
+  }
+}
+
+/// A player sitting out. Selected like a team player: green border, light
+/// green fill.
+class _BenchPlayer extends StatelessWidget {
+  const _BenchPlayer({required this.name, this.selected = false, this.onTap});
+
+  final String name;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = StadiumBorder(
+      side: selected
+          ? const BorderSide(color: AppColors.green, width: 2)
+          : BorderSide.none,
+    );
+    return Material(
+      color: selected
+          ? AppColors.greenTint
+          : onTap == null
+          ? AppColors.track
+          : AppColors.card,
+      shape: shape,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: shape,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          child: Text(
+            name,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: selected
+                  ? AppColors.green
+                  : onTap == null
+                  ? AppColors.textSecondary
+                  : AppColors.text,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -342,8 +371,8 @@ class _Versus extends StatelessWidget {
         textScaler: TextScaler.noScaling,
         style: TextStyle(
           color: AppColors.onFill,
-          fontSize: 14,
-          fontWeight: FontWeight.w800,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0.5,
         ),
       ),
@@ -363,17 +392,17 @@ class _BalanceBar extends StatelessWidget {
       Fairness.balanced => (
         AppColors.greenTint,
         AppColors.green,
-        Icons.balance,
+        CupertinoIcons.equal_circle,
       ),
       Fairness.uneven => (
         AppColors.coralTint,
         AppColors.coralText,
-        Icons.warning_amber_rounded,
+        CupertinoIcons.exclamationmark_triangle,
       ),
       Fairness.cooked => (
         AppColors.coralText,
         AppColors.onFill,
-        Icons.local_fire_department,
+        CupertinoIcons.flame_fill,
       ),
     };
     return Container(

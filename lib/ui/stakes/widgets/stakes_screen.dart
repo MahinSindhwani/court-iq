@@ -1,9 +1,9 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/page_scaffold.dart';
 import '../../core/error_message.dart';
-import '../../core/group_nav_bar.dart';
-import '../../core/group_title.dart';
 import '../../core/loading.dart';
 import '../../core/page.dart';
 import '../../core/theme.dart';
@@ -27,20 +27,18 @@ class StakesScreen extends ConsumerWidget {
     final groupName = ref.watch(groupProvider(groupId)).value?.name ?? '';
     final viewAsync = ref.watch(stakesViewProvider(groupId));
     final busy = ref.watch(stakeViewModelProvider(groupId)).isLoading;
-    return Scaffold(
-      appBar: PageBar(
-        title: GroupTitle(title: 'Stakes', groupName: groupName),
-      ),
+    return PageScaffold(
+      title: 'Stakes',
+      subtitle: groupName,
       body: viewAsync.when(
         skipLoadingOnReload: true,
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
-        data: (view) => ListView(
-          padding: pagePadding(context),
+        data: (view) => PageList(
           children: [
             if (view.owe.isEmpty && view.owed.isEmpty && view.settled.isEmpty)
               const EmptyState(
-                icon: Icons.redeem,
+                icon: CupertinoIcons.gift,
                 title: 'No stakes yet',
                 message: 'Add one when you make teams.',
               ),
@@ -51,6 +49,7 @@ class StakesScreen extends ConsumerWidget {
                 title: 'Owed to you',
                 lines: view.owed,
                 action: (line) => FilledButton(
+                  style: smallButton,
                   onPressed: busy
                       ? null
                       : () => ref
@@ -69,10 +68,6 @@ class StakesScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-      bottomNavigationBar: GroupNavBar(
-        groupId: groupId,
-        current: GroupTab.profile,
       ),
     );
   }

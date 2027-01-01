@@ -88,7 +88,7 @@ class _Team extends StatelessWidget {
         ? AppColors.textSecondary
         : AppColors.text;
     final style = TextStyle(
-      fontSize: 14,
+      fontSize: 15,
       fontWeight: won ? FontWeight.w700 : FontWeight.w400,
       color: color,
       fontFeatures: tabularFigures,

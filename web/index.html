@@ -21,11 +21,11 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Fair teams, match scores and ratings for badminton groups.">
 
-  <meta name="theme-color" content="#1F6F4A">
+  <meta name="theme-color" content="#F2F3F0">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Court IQ">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
@@ -46,7 +46,14 @@
 <body>
   <div id="splash"><img src="icons/Icon-192.png" alt="Loading Court IQ"></div>
   <script>
-    window.addEventListener('flutter-first-frame', () => document.getElementById('splash')?.remove());
+    window.addEventListener('flutter-first-frame', () => {
+      document.getElementById('splash')?.remove();
+      document.body.style.background = '#F2F3F0';
+    });
+    // The app has its own swipe back; Safari's would run on top of it.
+    document.addEventListener('touchstart', (event) => {
+      if (event.touches[0].clientX < 30) event.preventDefault();
+    }, { passive: false });
   </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.

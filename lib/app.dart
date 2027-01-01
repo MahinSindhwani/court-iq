@@ -21,6 +21,8 @@ class CourtIqApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Court IQ',
       theme: appTheme,
+      // The browser's own bars match the page.
+      color: AppColors.background,
       routerConfig: router,
     );
   }

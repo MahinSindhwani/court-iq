@@ -1,7 +1,9 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/page_scaffold.dart';
 import '../../auth/widgets/sign_out_button.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
@@ -20,8 +22,8 @@ class MyGroupsScreen extends ConsumerWidget {
         .watch(myGroupsViewProvider)
         .when(
           loading: () => const Scaffold(body: Loading()),
-          error: (error, stackTrace) => Scaffold(
-            appBar: PageBar(actions: const [SignOutButton()]),
+          error: (error, stackTrace) => PageScaffold(
+            actions: const [SignOutButton()],
             body: Center(child: ErrorMessage(error: error)),
           ),
           data: (view) => _MyGroups(view: view),
@@ -36,25 +38,14 @@ class _MyGroups extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: PageBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(view.greeting),
-            Text(
-              'Ready to play?',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
-        actions: const [SignOutButton()],
-      ),
+    return PageScaffold(
+      title: view.greeting,
+      subtitle: 'Ready to play?',
+      large: true,
+      actions: const [SignOutButton()],
       body: view.cards.isEmpty
           ? const _Empty()
-          : ListView(
-              padding: pagePadding(context),
+          : PageList(
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -70,7 +61,7 @@ class _MyGroups extends StatelessWidget {
                 ],
               ],
             ),
-      bottomNavigationBar: PageBottom(
+      bottom: PageBottom(
         child: Row(
           children: [
             Expanded(
@@ -100,10 +91,12 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const EmptyState(
-      icon: Icons.groups_outlined,
-      title: 'No groups yet',
-      message: 'Create a group, or join one with a code from a friend.',
+    return const SafeArea(
+      child: EmptyState(
+        icon: CupertinoIcons.person_3,
+        title: 'No groups yet',
+        message: 'Create a group, or join one with a code from a friend.',
+      ),
     );
   }
 }
@@ -230,7 +223,7 @@ class _LiveStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     const style = TextStyle(
       color: AppColors.green,
-      fontSize: 14,
+      fontSize: 15,
       fontWeight: FontWeight.w600,
     );
     return Container(
@@ -248,8 +241,13 @@ class _LiveStrip extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: style)),
+          const SizedBox(width: 8),
           const Text('Open', style: style),
-          const Icon(Icons.chevron_right, size: 18, color: AppColors.green),
+          const Icon(
+            CupertinoIcons.chevron_right,
+            size: 18,
+            color: AppColors.green,
+          ),
         ],
       ),
     );

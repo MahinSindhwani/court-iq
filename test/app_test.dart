@@ -172,6 +172,41 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a tab keeps its page, and tapping it again leaves it', (
+    tester,
+  ) async {
+    router.go('/groups/g1/leaderboard/players/alice');
+    await pumpApp(tester);
+    user.add(alice);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Session').last);
+    await tester.pumpAndSettle();
+    expect(location(), '/groups/g1/session');
+    await tester.tap(find.text('Leaderboard').last);
+    await tester.pumpAndSettle();
+    expect(location(), '/groups/g1/leaderboard/players/alice');
+    await tester.tap(find.text('Leaderboard').last);
+    await tester.pumpAndSettle();
+    expect(location(), '/groups/g1/leaderboard');
+    await close(tester);
+  });
+
+  testWidgets('swiping from the left edge goes back', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    router.go('/groups/g1/session/settings');
+    await pumpApp(tester);
+    user.add(alice);
+    await tester.pumpAndSettle();
+    for (final page in ['/groups/g1/session', '/groups']) {
+      await tester.flingFrom(const Offset(5, 400), const Offset(300, 0), 900);
+      await tester.pumpAndSettle();
+      expect(location(), page);
+    }
+    await close(tester);
+  });
+
   testWidgets('Enter in the password field signs in', (tester) async {
     await pumpApp(tester);
     user.add(null);

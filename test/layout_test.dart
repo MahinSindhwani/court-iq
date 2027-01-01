@@ -19,6 +19,8 @@ import 'package:courtiq/domain/models/set_score.dart';
 import 'package:courtiq/domain/models/stake.dart';
 import 'package:courtiq/routing/router.dart';
 import 'package:courtiq/ui/auth/view_models/auth_state_view_model.dart';
+import 'package:courtiq/ui/core/page.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -168,10 +170,15 @@ void main() {
       }
       expect(tester.takeException(), isNull, reason: page);
       expect(
-        find.byType(CircularProgressIndicator),
+        find.byType(CupertinoActivityIndicator),
         findsNothing,
         reason: page,
       );
+      // Nothing starts under the title bar.
+      for (final list in tester.widgetList<PageList>(find.byType(PageList))) {
+        final padding = pagePadding(tester.element(find.byWidget(list)));
+        expect(padding.top, greaterThan(44), reason: page);
+      }
       final list = find.byType(Scrollable).hitTestable();
       if (list.evaluate().isNotEmpty) {
         await tester.drag(

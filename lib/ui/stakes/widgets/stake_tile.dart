@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
@@ -30,7 +31,7 @@ class StakeTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.redeem, color: AppColors.coralText),
+          const Icon(CupertinoIcons.gift, color: AppColors.coralText),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -39,7 +40,7 @@ class StakeTile extends StatelessWidget {
                 Text(
                   stake.label,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: AppColors.coralText,
                   ),

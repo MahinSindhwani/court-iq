@@ -1,12 +1,12 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/dialogs.dart';
+import '../../core/page_scaffold.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
-import '../../core/confirm_dialog.dart';
 import '../../core/error_message.dart';
-import '../../core/group_nav_bar.dart';
-import '../../core/group_title.dart';
 import '../../core/loading.dart';
 import '../../core/match_scoreboard.dart';
 import '../../core/player_avatar.dart';
@@ -24,27 +24,25 @@ class SessionScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final name = ref.watch(groupProvider(groupId)).value?.name ?? '';
     final viewAsync = ref.watch(sessionViewProvider(groupId));
-    return Scaffold(
-      appBar: PageBar(
-        title: GroupTitle(title: 'Session', groupName: name),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.group_outlined),
-            tooltip: 'Members and settings',
-            onPressed: () => context.go('/groups/$groupId/session/settings'),
-          ),
-        ],
-      ),
+    return PageScaffold(
+      title: 'Session',
+      subtitle: name,
+      large: true,
+      onBack: () => context.go('/groups'),
+      backLabel: 'Groups',
+      actions: [
+        IconButton(
+          icon: const Icon(CupertinoIcons.person_2),
+          tooltip: 'Members and settings',
+          onPressed: () => context.go('/groups/$groupId/session/settings'),
+        ),
+      ],
       body: viewAsync.when(
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
         data: (view) => view.isOpen
             ? _OpenSession(groupId: groupId, view: view)
             : _NoSession(groupId: groupId),
-      ),
-      bottomNavigationBar: GroupNavBar(
-        groupId: groupId,
-        current: GroupTab.session,
       ),
     );
   }
@@ -58,25 +56,27 @@ class _NoSession extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final command = ref.watch(sessionViewModelProvider(groupId));
-    return EmptyState(
-      icon: Icons.sports_tennis,
-      title: 'No session open',
-      message: 'Start one when you get to the court.',
-      action: Column(
-        children: [
-          if (command.hasError) ...[
-            ErrorMessage(error: command.error!),
-            const SizedBox(height: 12),
+    return SafeArea(
+      child: EmptyState(
+        icon: Icons.sports_tennis,
+        title: 'No session open',
+        message: 'Start one when you get to the court.',
+        action: Column(
+          children: [
+            if (command.hasError) ...[
+              ErrorMessage(error: command.error!),
+              const SizedBox(height: 12),
+            ],
+            FilledButton(
+              onPressed: command.isLoading
+                  ? null
+                  : () => ref
+                        .read(sessionViewModelProvider(groupId).notifier)
+                        .start(),
+              child: const Text('Start session'),
+            ),
           ],
-          FilledButton(
-            onPressed: command.isLoading
-                ? null
-                : () => ref
-                      .read(sessionViewModelProvider(groupId).notifier)
-                      .start(),
-            child: const Text('Start session'),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -112,31 +112,46 @@ class _OpenSession extends ConsumerWidget {
       await _viewModel(ref).checkOut(player.uid);
       return;
     }
-    final end = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('End the session too?'),
-        content: const Text('Nobody else is checked in.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Check out only'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.coralText),
-            child: const Text('End session'),
-          ),
-        ],
-      ),
+    final end = await showAlert(
+      context,
+      title: 'End the session too?',
+      message: 'Nobody else is checked in.',
+      choices: [
+        (label: 'Check out only', value: false, destructive: false),
+        (label: 'End session', value: true, destructive: true),
+      ],
     );
     if (end == null) return;
     await (end ? _viewModel(ref).end() : _viewModel(ref).checkOut(player.uid));
   }
 
+  /// Break and check-out for one checked-in player, so a friend without a
+  /// phone can be handled too. Your own break stays on the main button.
+  Future<void> _manage(
+    BuildContext context,
+    WidgetRef ref,
+    SessionPlayer player,
+  ) async {
+    final checkOut = await showActions(
+      context,
+      title: player.name,
+      choices: [
+        if (player.breakAction case final breakAction?)
+          (label: breakAction, value: false, destructive: false),
+        (label: player.checkOutAction, value: true, destructive: true),
+      ],
+    );
+    if (checkOut == null || !context.mounted) return;
+    if (checkOut) {
+      await _checkOut(context, ref, player);
+    } else {
+      await _viewModel(ref).setBreak(player.uid, onBreak: !player.onBreak);
+    }
+  }
+
   Future<void> _checkInFriend(BuildContext context, WidgetRef ref) async {
-    final friend = await showModalBottomSheet<Friend>(
-      context: context,
+    final friend = await showSheet<Friend>(
+      context,
       builder: (context) => _FriendSheet(friends: view.friends),
     );
     if (friend != null) await _viewModel(ref).checkIn(friend.uid);
@@ -148,8 +163,7 @@ class _OpenSession extends ConsumerWidget {
     final busy = command.isLoading;
     final text = Theme.of(context).textTheme;
     final me = ref.watch(authStateProvider).value?.uid ?? '';
-    return ListView(
-      padding: pagePadding(context),
+    return PageList(
       children: [
         _Status(status: view.status),
         const SizedBox(height: 12),
@@ -167,18 +181,7 @@ class _OpenSession extends ConsumerWidget {
                 if (index > 0) const Divider(indent: 68),
                 _PlayerRow(
                   player: player,
-                  onTap: busy
-                      ? null
-                      : () => showModalBottomSheet<void>(
-                          context: context,
-                          builder: (context) => _PlayerSheet(
-                            player: player,
-                            onBreak: (value) =>
-                                _viewModel(ref)
-                                    .setBreak(player.uid, onBreak: value),
-                            onCheckOut: () => _checkOut(context, ref, player),
-                          ),
-                        ),
+                  onTap: busy ? null : () => _manage(context, ref, player),
                 ),
               ],
               const SizedBox(height: 6),
@@ -271,18 +274,16 @@ class _Status extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
-          'Session open',
-          style: small?.copyWith(
-            color: AppColors.green,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        Flexible(
-          child: Text(
-            ' · $status',
-            style: small,
-            overflow: TextOverflow.ellipsis,
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              text: 'Session open',
+              style: small?.copyWith(
+                color: AppColors.green,
+                fontWeight: FontWeight.w600,
+              ),
+              children: [TextSpan(text: ' · $status', style: small)],
+            ),
           ),
         ),
       ],
@@ -396,7 +397,11 @@ class _CheckMark extends StatelessWidget {
         color: AppColors.green,
         shape: BoxShape.circle,
       ),
-      child: const Icon(Icons.check, size: 18, color: AppColors.onFill),
+      child: const Icon(
+        CupertinoIcons.checkmark_alt,
+        size: 18,
+        color: AppColors.onFill,
+      ),
     );
   }
 }
@@ -415,7 +420,7 @@ class _BreakPill extends StatelessWidget {
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.pause, size: 14, color: AppColors.coralText),
+          Icon(CupertinoIcons.pause_fill, size: 14, color: AppColors.coralText),
           SizedBox(width: 4),
           Text(
             'On a break',
@@ -424,57 +429,6 @@ class _BreakPill extends StatelessWidget {
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Break and check-out for one checked-in player, so a friend without a
-/// phone can be handled too. Your own break stays on the main button.
-class _PlayerSheet extends StatelessWidget {
-  const _PlayerSheet({
-    required this.player,
-    required this.onBreak,
-    required this.onCheckOut,
-  });
-
-  final SessionPlayer player;
-  final ValueChanged<bool> onBreak;
-  final VoidCallback onCheckOut;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            title: Text(
-              player.name,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
-          if (player.breakAction case final breakAction?)
-            ListTile(
-              leading: Icon(player.onBreak ? Icons.play_arrow : Icons.pause),
-              title: Text(breakAction),
-              onTap: () {
-                Navigator.pop(context);
-                onBreak(!player.onBreak);
-              },
-            ),
-          ListTile(
-            leading: const Icon(Icons.logout, color: AppColors.coralText),
-            title: Text(
-              player.checkOutAction,
-              style: const TextStyle(color: AppColors.coralText),
-            ),
-            onTap: () {
-              Navigator.pop(context);
-              onCheckOut();
-            },
           ),
         ],
       ),
@@ -492,21 +446,46 @@ class _FriendSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        children: [
-          ListTile(title: Text('Check in a friend', style: text.titleMedium)),
-          if (friends.isEmpty)
-            ListTile(
-              title: Text('Everyone is checked in.', style: text.bodySmall),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SheetHeader(title: 'Check in a friend'),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: friends.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          'Everyone is checked in.',
+                          style: text.bodySmall,
+                        ),
+                      )
+                    : Card(
+                        child: Column(
+                          children: [
+                            for (final (index, friend) in friends.indexed) ...[
+                              if (index > 0) const Divider(indent: 68),
+                              ListTile(
+                                leading: PlayerAvatar(name: friend.name),
+                                title: Text(
+                                  friend.name,
+                                  style: text.titleMedium,
+                                ),
+                                onTap: () => Navigator.pop(context, friend),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+              ),
             ),
-          for (final friend in friends)
-            ListTile(
-              leading: PlayerAvatar(name: friend.name),
-              title: Text(friend.name),
-              onTap: () => Navigator.pop(context, friend),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

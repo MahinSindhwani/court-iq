@@ -8,6 +8,7 @@ import '../../../domain/models/match_result.dart';
 import '../../../domain/models/session.dart';
 import '../../../domain/models/stake.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
+import '../../core/keep_data.dart';
 import '../../groups/view_models/group_view_model.dart';
 import '../../ranks/view_models/ratings_view_model.dart';
 import '../../record/view_models/record_match_view_model.dart';
@@ -19,7 +20,7 @@ final stakesProvider = StreamProvider.autoDispose.family<List<Stake>, String>((
   groupId,
 ) {
   ref.watch(authStateProvider);
-  return ref.watch(stakeRepositoryProvider).watchStakes(groupId);
+  return ref.keepData(ref.watch(stakeRepositoryProvider).watchStakes(groupId));
 });
 
 const maxStakeItem = 40;

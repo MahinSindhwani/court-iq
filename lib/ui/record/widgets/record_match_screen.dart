@@ -1,8 +1,11 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/segments.dart';
+import '../../core/page_scaffold.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../../core/page.dart';
@@ -68,10 +71,10 @@ class RecordMatchScreen extends ConsumerWidget {
               )
               .value;
     if (message == null && match == null) {
-      return Scaffold(appBar: PageBar(), body: const Loading());
+      return const PageScaffold(body: Loading());
     }
-    return Scaffold(
-      appBar: PageBar(title: Text(editing ? 'Edit score' : 'Record match')),
+    return PageScaffold(
+      title: editing ? 'Edit score' : 'Record match',
       body: message != null
           ? Center(
               child: Text(
@@ -87,13 +90,14 @@ class RecordMatchScreen extends ConsumerWidget {
                   : StakeTile(
                       stake: stake,
                       subtitle: 'Play for the stake',
-                      trailing: Switch(
+                      trailing: CupertinoSwitch(
+                        activeTrackColor: context.colors.green,
                         value: match.playForStake,
                         onChanged: viewModel.setPlayForStake,
                       ),
                     ),
             ),
-      bottomNavigationBar: message != null
+      bottom: message != null
           ? null
           : PageBottom(
               child: Column(
@@ -131,8 +135,7 @@ class _Form extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return ListView(
-      padding: pagePadding(context),
+    return PageList(
       children: [
         Text(match.title, style: text.bodySmall),
         const SizedBox(height: 14),
@@ -141,14 +144,10 @@ class _Form extends StatelessWidget {
           style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
-        SegmentedButton<int>(
-          showSelectedIcon: false,
-          segments: [
-            for (final target in targets)
-              ButtonSegment(value: target, label: Text('$target')),
-          ],
-          selected: {match.target},
-          onSelectionChanged: (values) => viewModel.setTarget(values.first),
+        Segments(
+          labels: {for (final target in targets) target: '$target'},
+          value: match.target,
+          onChanged: viewModel.setTarget,
         ),
         const SizedBox(height: 12),
         Card(
@@ -169,7 +168,7 @@ class _Form extends StatelessWidget {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: match.canAddSet ? viewModel.addSet : null,
-          icon: const Icon(Icons.add),
+          icon: const Icon(CupertinoIcons.add),
           label: const Text('Add set'),
         ),
         const SizedBox(height: 12),
@@ -194,7 +193,7 @@ class _TeamHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(color: AppColors.text, fontWeight: FontWeight.w700);
+        ?.copyWith(color: context.colors.text, fontWeight: FontWeight.w700);
     Widget team(List<String> players) => Expanded(
       child: Column(
         children: [
@@ -236,12 +235,12 @@ class _SetRow extends StatelessWidget {
     final problem = match.problem(index);
     final wrong = match.wrong(index);
     Color color(int points, int other) => wrong
-        ? AppColors.coralText
+        ? context.colors.coralText
         : problem != null
-        ? AppColors.text
+        ? context.colors.text
         : points > other
-        ? AppColors.green
-        : AppColors.textSecondary;
+        ? context.colors.green
+        : context.colors.textSecondary;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
       child: Column(
@@ -260,7 +259,7 @@ class _SetRow extends StatelessWidget {
                 ),
                 if (match.canRemoveSet)
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: const Icon(CupertinoIcons.xmark, size: 20),
                     tooltip: 'Remove set',
                     onPressed: () => viewModel.removeSet(index),
                   ),
@@ -298,7 +297,7 @@ class _SetRow extends StatelessWidget {
               child: Text(
                 problem,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: wrong ? AppColors.coralText : null,
+                  color: wrong ? context.colors.coralText : null,
                   fontWeight: wrong ? FontWeight.w500 : null,
                 ),
               ),
@@ -331,7 +330,7 @@ class _Stepper extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         _StepButton(
-          icon: Icons.remove,
+          icon: CupertinoIcons.minus,
           tooltip: 'Minus a point',
           onTap: onMinus,
         ),
@@ -348,7 +347,11 @@ class _Stepper extends StatelessWidget {
             ),
           ),
         ),
-        _StepButton(icon: Icons.add, tooltip: 'Add a point', onTap: onPlus),
+        _StepButton(
+          icon: CupertinoIcons.add,
+          tooltip: 'Add a point',
+          onTap: onPlus,
+        ),
       ],
     );
   }
@@ -375,8 +378,8 @@ class _StepButton extends StatelessWidget {
         minimumSize: const Size(44, 44),
         fixedSize: const Size(44, 44),
         padding: EdgeInsets.zero,
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.text,
+        backgroundColor: context.colors.background,
+        foregroundColor: context.colors.text,
       ),
     );
   }
@@ -431,8 +434,8 @@ class _ScoreFieldState extends State<_ScoreField> {
       ),
       onChanged: (text) => widget.onChanged(int.tryParse(text) ?? 0),
       style: TextStyle(
-        fontSize: 26,
-        fontWeight: FontWeight.w800,
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
         color: widget.color,
         fontFeatures: tabularFigures,
       ),
@@ -474,12 +477,14 @@ class _Summary extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: draw ? AppColors.track : AppColors.greenTint,
+                color: draw ? context.colors.track : context.colors.greenTint,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
-                draw ? Icons.handshake_outlined : Icons.emoji_events_outlined,
-                color: draw ? AppColors.textSecondary : AppColors.green,
+                draw ? CupertinoIcons.equal_circle : CupertinoIcons.rosette,
+                color: draw
+                    ? context.colors.textSecondary
+                    : context.colors.green,
                 size: 20,
               ),
             ),

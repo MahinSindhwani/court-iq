@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/dialogs.dart';
 import '../../core/theme.dart';
 import '../view_models/stakes_view_model.dart';
 
@@ -54,72 +56,83 @@ class _AddStakeSheetState extends ConsumerState<AddStakeSheet> {
     }
   }
 
+  void _setAgreed(bool value) => setState(() => _agreed = value);
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final saving = ref.watch(stakeViewModelProvider(widget.groupId)).isLoading;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        8,
-        20,
-        20 + MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Add a stake', style: text.titleLarge),
-          const SizedBox(height: 6),
-          Text(
-            'Each player on the losing team owes one to the winners. '
-            'No money moves through the app.',
-            style: text.bodySmall,
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _item,
-            autofocus: true,
-            maxLength: maxStakeItem,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: "What's at stake",
-              helperText: "Like a protein bar, \$5 or buying Tim's.",
-              errorText: _error,
-            ),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-          ),
-          const SizedBox(height: 8),
-          Material(
-            color: AppColors.background,
-            borderRadius: BorderRadius.circular(12),
-            clipBehavior: Clip.antiAlias,
-            child: CheckboxListTile(
-              value: _agreed,
-              onChanged: (value) => setState(() => _agreed = value ?? false),
-              controlAffinity: ListTileControlAffinity.leading,
-              title: const Text('Everyone in this match agreed'),
-              subtitle: Text(widget.players),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom: 20 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetHeader(
+              title: 'Add a stake',
+              action: TextButton(
                 onPressed: _agreed && !saving ? _add : null,
-                child: const Text('Add stake'),
+                child: const Text(
+                  'Add',
+                  semanticsLabel: 'Add stake',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
-            ],
-          ),
-        ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _item,
+                    autofocus: true,
+                    maxLength: maxStakeItem,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      hintText: "What's at stake",
+                      helperText: "Like a protein bar, \$5 or buying Tim's.",
+                      helperMaxLines: 2,
+                      errorText: _error,
+                    ),
+                    onChanged: (_) {
+                      if (_error != null) setState(() => _error = null);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  Card(
+                    child: MergeSemantics(
+                      child: ListTile(
+                        title: const Text('Everyone in this match agreed'),
+                        subtitle: Text(widget.players, style: text.bodySmall),
+                        trailing: CupertinoSwitch(
+                          value: _agreed,
+                          activeTrackColor: context.colors.green,
+                          onChanged: _setAgreed,
+                        ),
+                        onTap: () => _setAgreed(!_agreed),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      'Each player on the losing team owes one to the winners. '
+                      'No money moves through the app.',
+                      style: text.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

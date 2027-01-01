@@ -8,10 +8,9 @@ class SignOutButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return IconButton(
-      icon: const Icon(Icons.logout),
-      tooltip: 'Sign out',
+    return TextButton(
       onPressed: () => ref.read(authViewModelProvider.notifier).signOut(),
+      child: const Text('Sign out'),
     );
   }
 }

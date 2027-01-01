@@ -12,15 +12,33 @@ double _gutter(BuildContext context, double width) =>
     max(0, (MediaQuery.sizeOf(context).width - width) / 2);
 
 /// Padding for a page's list. The list itself stays full width, so it scrolls
-/// with the mouse anywhere on the page.
+/// with the mouse anywhere on the page. It starts below the title bar.
 EdgeInsets pagePadding(
   BuildContext context, {
-  double top = 4,
+  double top = 8,
   double side = 16,
   double width = pageWidth,
 }) {
   final gutter = _gutter(context, width) + side;
-  return EdgeInsets.fromLTRB(gutter, top, gutter, 24);
+  final inset = MediaQuery.paddingOf(context);
+  return EdgeInsets.fromLTRB(
+    gutter,
+    top + inset.top,
+    gutter,
+    24 + inset.bottom,
+  );
+}
+
+/// A page's scrolling content. Its own widget, so it sees the room that the
+/// title bar around it takes.
+class PageList extends StatelessWidget {
+  const PageList({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) =>
+      ListView(padding: pagePadding(context), children: children);
 }
 
 /// Grows a fixed size with the reader's text size.
@@ -33,29 +51,6 @@ void showMessage(ScaffoldMessengerState messenger, String text) {
   messenger.showSnackBar(
     SnackBar(content: Text(text), width: wide ? 400 : null),
   );
-}
-
-/// The app bar, lined up with the page's content.
-class PageBar extends StatelessWidget implements PreferredSizeWidget {
-  const PageBar({super.key, this.title, this.actions});
-
-  final Widget? title;
-  final List<Widget>? actions;
-
-  static const _height = 64.0;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(_height);
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: pageWidth),
-        child: AppBar(toolbarHeight: _height, title: title, actions: actions),
-      ),
-    );
-  }
 }
 
 /// Buttons fixed to the bottom of a page.
@@ -100,15 +95,7 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                color: AppColors.greenTint,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 30, color: AppColors.green),
-            ),
+            Icon(icon, size: 52, color: context.colors.border),
             const SizedBox(height: 16),
             Text(title, textAlign: TextAlign.center, style: text.titleLarge),
             if (message != null) ...[

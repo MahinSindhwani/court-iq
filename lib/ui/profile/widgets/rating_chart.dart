@@ -25,7 +25,7 @@ class RatingChart extends StatelessWidget {
     final labelStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
       fontSize: 12,
       fontWeight: FontWeight.w600,
-      backgroundColor: AppColors.card.withValues(alpha: 0.85),
+      backgroundColor: context.colors.card.withValues(alpha: 0.85),
     );
     return SizedBox(
       height: 180,
@@ -43,7 +43,7 @@ class RatingChart extends StatelessWidget {
               VerticalRangeAnnotation(
                 x1: profile.lastSessionFrom,
                 x2: last,
-                color: AppColors.divider,
+                color: context.colors.divider,
               ),
             ],
           ),
@@ -52,7 +52,7 @@ class RatingChart extends StatelessWidget {
               for (final line in profile.rankLines)
                 HorizontalLine(
                   y: line.rating,
-                  color: AppColors.textSecondary.withValues(alpha: 0.5),
+                  color: context.colors.textSecondary.withValues(alpha: 0.5),
                   strokeWidth: 1,
                   dashArray: const [4, 4],
                   label: HorizontalLineLabel(
@@ -68,15 +68,15 @@ class RatingChart extends StatelessWidget {
           ),
           lineTouchData: LineTouchData(
             touchTooltipData: LineTouchTooltipData(
-              getTooltipColor: (_) => AppColors.text,
+              getTooltipColor: (_) => context.colors.text,
               fitInsideHorizontally: true,
               fitInsideVertically: true,
               getTooltipItems: (spots) => [
                 for (final spot in spots)
                   LineTooltipItem(
                     points[spot.x.toInt()].label,
-                    const TextStyle(
-                      color: AppColors.card,
+                    TextStyle(
+                      color: context.colors.card,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -90,21 +90,21 @@ class RatingChart extends StatelessWidget {
                 for (final point in points)
                   FlSpot(point.match.toDouble(), point.rating),
               ],
-              color: AppColors.green,
+              color: context.colors.green,
               barWidth: 2.5,
               isStrokeCapRound: true,
               dotData: FlDotData(
                 checkToShowDot: (spot, _) => spot.x == last,
                 getDotPainter: (_, _, _, _) => FlDotCirclePainter(
                   radius: 5,
-                  color: AppColors.green,
+                  color: context.colors.green,
                   strokeWidth: 2.5,
-                  strokeColor: AppColors.card,
+                  strokeColor: context.colors.card,
                 ),
               ),
               belowBarData: BarAreaData(
                 show: true,
-                color: AppColors.green.withValues(alpha: 0.08),
+                color: context.colors.green.withValues(alpha: 0.08),
               ),
             ),
           ],

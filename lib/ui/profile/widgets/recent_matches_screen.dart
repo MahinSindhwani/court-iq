@@ -1,11 +1,11 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/page_scaffold.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../core/error_message.dart';
-import '../../core/group_nav_bar.dart';
-import '../../core/group_title.dart';
 import '../../core/loading.dart';
 import '../../core/match_scoreboard.dart';
 import '../../core/page.dart';
@@ -31,23 +31,18 @@ class RecentMatchesScreen extends ConsumerWidget {
     );
     final player = profileAsync.value?.name;
     final from = '${profilePath(groupId, uid)}/matches';
-    return Scaffold(
-      appBar: PageBar(
-        title: GroupTitle(
-          title: 'Recent matches',
-          groupName: player == null ? groupName : '$player · $groupName',
-        ),
-      ),
+    return PageScaffold(
+      title: 'Recent matches',
+      subtitle: player ?? groupName,
       body: profileAsync.when(
         skipLoadingOnReload: true,
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
-        data: (profile) => ListView(
-          padding: pagePadding(context),
+        data: (profile) => PageList(
           children: [
             const RatingModeSwitch(),
             if (profile.days.isEmpty)
-              EmptyState(icon: Icons.history, title: profile.empty),
+              EmptyState(icon: CupertinoIcons.clock, title: profile.empty),
             for (final day in profile.days) ...[
               const SizedBox(height: 16),
               Padding(
@@ -65,10 +60,10 @@ class RecentMatchesScreen extends ConsumerWidget {
                   children: [
                     for (final (index, match) in day.matches.indexed) ...[
                       if (index > 0)
-                        const Divider(
+                        Divider(
                           height: 1,
                           indent: 16,
-                          color: AppColors.divider,
+                          color: context.colors.divider,
                         ),
                       MatchScoreboard(
                         top: match.top,
@@ -87,10 +82,6 @@ class RecentMatchesScreen extends ConsumerWidget {
             ],
           ],
         ),
-      ),
-      bottomNavigationBar: GroupNavBar(
-        groupId: groupId,
-        current: uid == null ? GroupTab.profile : GroupTab.leaderboard,
       ),
     );
   }

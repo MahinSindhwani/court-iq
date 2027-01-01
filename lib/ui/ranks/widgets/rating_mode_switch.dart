@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/segments.dart';
 import '../../../domain/models/match_type.dart';
 import '../view_models/ratings_view_model.dart';
 
@@ -10,15 +11,13 @@ class RatingModeSwitch extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SegmentedButton<MatchType>(
-      showSelectedIcon: false,
-      segments: const [
-        ButtonSegment(value: MatchType.singles, label: Text('Singles')),
-        ButtonSegment(value: MatchType.doubles, label: Text('Doubles')),
-      ],
-      selected: {ref.watch(ratingModeProvider)},
-      onSelectionChanged: (modes) =>
-          ref.read(ratingModeProvider.notifier).setMode(modes.first),
+    return Segments(
+      labels: const {
+        MatchType.singles: 'Singles',
+        MatchType.doubles: 'Doubles',
+      },
+      value: ref.watch(ratingModeProvider),
+      onChanged: ref.read(ratingModeProvider.notifier).setMode,
     );
   }
 }

@@ -12,7 +12,7 @@ class PlayerAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     // Summing the letters keeps a player's colour the same on every device.
     final sum = name.codeUnits.fold(0, (total, unit) => total + unit);
-    final tint = tints[sum % tints.length];
+    final tint = context.colors.tints[sum % context.colors.tints.length];
     return Container(
       width: size,
       height: size,

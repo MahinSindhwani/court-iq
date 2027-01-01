@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -36,7 +37,7 @@ class InviteCodeCard extends StatelessWidget {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.copy),
+              icon: const Icon(CupertinoIcons.doc_on_doc),
               tooltip: 'Copy code',
               onPressed: () => _copy(context),
             ),

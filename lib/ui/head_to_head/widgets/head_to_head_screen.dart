@@ -1,10 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/page_scaffold.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../core/error_message.dart';
-import '../../core/group_nav_bar.dart';
-import '../../core/group_title.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
 import '../../core/page.dart';
@@ -29,33 +29,24 @@ class HeadToHeadScreen extends ConsumerWidget {
       headToHeadProvider((groupId: groupId, uid: uid ?? me)),
     );
     final player = viewAsync.value?.name;
-    return Scaffold(
-      appBar: PageBar(
-        title: GroupTitle(
-          title: 'Head-to-head',
-          groupName: player == null ? groupName : '$player · $groupName',
-        ),
-      ),
+    return PageScaffold(
+      title: 'Head-to-head',
+      subtitle: player ?? groupName,
       body: viewAsync.when(
         skipLoadingOnReload: true,
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
-        data: (view) => ListView(
-          padding: pagePadding(context),
+        data: (view) => PageList(
           children: [
             const RatingModeSwitch(),
             if (view.against.isEmpty)
-              EmptyState(icon: Icons.people_outline, title: view.empty),
+              EmptyState(icon: CupertinoIcons.person_2, title: view.empty),
             if (view.against.isNotEmpty)
               _Section(title: 'Against', rows: view.against),
             if (view.partners.isNotEmpty)
               _Section(title: 'With', rows: view.partners),
           ],
         ),
-      ),
-      bottomNavigationBar: GroupNavBar(
-        groupId: groupId,
-        current: uid == null ? GroupTab.profile : GroupTab.leaderboard,
       ),
     );
   }
@@ -87,11 +78,7 @@ class _Section extends StatelessWidget {
             children: [
               for (final (index, row) in rows.indexed) ...[
                 if (index > 0)
-                  const Divider(
-                    height: 1,
-                    indent: 64,
-                    color: AppColors.divider,
-                  ),
+                  Divider(height: 1, indent: 64, color: context.colors.divider),
                 _Row(row: row),
               ],
             ],
@@ -111,7 +98,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     const bold = TextStyle(
-      fontSize: 14,
+      fontSize: 15,
       fontWeight: FontWeight.w700,
       fontFeatures: tabularFigures,
     );
@@ -143,17 +130,17 @@ class _Row extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: row.wins,
-                            style: const TextStyle(color: AppColors.green),
+                            style: TextStyle(color: context.colors.green),
                           ),
                           TextSpan(
                             text: ' · ${row.draws} · ',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
+                            style: TextStyle(
+                              color: context.colors.textSecondary,
                             ),
                           ),
                           TextSpan(
                             text: row.losses,
-                            style: const TextStyle(color: AppColors.coralText),
+                            style: TextStyle(color: context.colors.coralText),
                           ),
                         ],
                       ),
@@ -165,7 +152,12 @@ class _Row extends StatelessWidget {
                   children: [
                     Expanded(child: _RecordBar(record: row.record)),
                     const SizedBox(width: 8),
-                    Text(row.played, style: text.bodySmall),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: scaled(context, 84),
+                      ),
+                      child: Text(row.played, style: text.bodySmall),
+                    ),
                   ],
                 ),
               ],
@@ -197,17 +189,17 @@ class _RecordBar extends StatelessWidget {
             if (record.wins > 0)
               Expanded(
                 flex: record.wins,
-                child: const ColoredBox(color: AppColors.green),
+                child: ColoredBox(color: context.colors.green),
               ),
             if (record.draws > 0)
               Expanded(
                 flex: record.draws,
-                child: const ColoredBox(color: AppColors.border),
+                child: ColoredBox(color: context.colors.border),
               ),
             if (record.losses > 0)
               Expanded(
                 flex: record.losses,
-                child: const ColoredBox(color: AppColors.coral),
+                child: ColoredBox(color: context.colors.coral),
               ),
           ],
         ),

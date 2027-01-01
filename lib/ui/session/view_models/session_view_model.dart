@@ -266,9 +266,9 @@ SessionPlayer _player(
   breakAction: isMe
       ? null
       : onBreak
-      ? 'Bring $name back from break'
-      : 'Put $name on a break',
-  checkOutAction: isMe ? 'Check out' : 'Check $name out',
+      ? 'Back from break'
+      : 'Put on a break',
+  checkOutAction: 'Check out',
 );
 
 /// The better of a player's two ranks, or "Unranked" until either mode is

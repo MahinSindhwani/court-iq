@@ -1,13 +1,13 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/page_scaffold.dart';
 import '../../auth/view_models/auth_state_view_model.dart';
 import '../../auth/view_models/auth_view_model.dart';
 import '../../core/delta_chip.dart';
 import '../../core/error_message.dart';
-import '../../core/group_nav_bar.dart';
-import '../../core/group_title.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
 import '../../core/rank_badge.dart';
@@ -38,13 +38,12 @@ class ProfileScreen extends ConsumerWidget {
     );
     // Another player's profile names them, so it is not mistaken for yours.
     final player = uid == null ? null : profileAsync.value?.name;
-    return Scaffold(
-      appBar: PageBar(
-        title: GroupTitle(
-          title: player == null ? 'Profile' : 'Profile ($player)',
-          groupName: groupName,
-        ),
-      ),
+    return PageScaffold(
+      title: player ?? 'Profile',
+      subtitle: groupName,
+      large: uid == null,
+      onBack: uid == null ? () => context.go('/groups') : null,
+      backLabel: uid == null ? 'Groups' : null,
       body: profileAsync.when(
         // Switching Singles and Doubles keeps the old profile until the new
         // one is ready.
@@ -58,10 +57,6 @@ class ProfileScreen extends ConsumerWidget {
           from: profilePath(groupId, uid),
           profile: profile,
         ),
-      ),
-      bottomNavigationBar: GroupNavBar(
-        groupId: groupId,
-        current: uid == null ? GroupTab.profile : GroupTab.leaderboard,
       ),
     );
   }
@@ -82,8 +77,7 @@ class _Profile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ListView(
-      padding: pagePadding(context),
+    return PageList(
       children: [
         _Header(profile: profile),
         const SizedBox(height: 16),
@@ -99,14 +93,14 @@ class _Profile extends ConsumerWidget {
           child: Column(
             children: [
               _Link(
-                icon: Icons.history,
+                icon: CupertinoIcons.clock,
                 label: 'Recent matches',
                 trailing: profile.matchCount,
                 onTap: () => context.go('$from/matches'),
               ),
               const Divider(height: 1, indent: 52),
               _Link(
-                icon: Icons.people_outline,
+                icon: CupertinoIcons.person_2,
                 label: 'Head-to-head',
                 onTap: () => context.go('$from/head-to-head'),
               ),
@@ -115,7 +109,7 @@ class _Profile extends ConsumerWidget {
               if (onProfileTab) ...[
                 const Divider(height: 1, indent: 52),
                 _Link(
-                  icon: Icons.redeem,
+                  icon: CupertinoIcons.gift,
                   label: 'Stakes',
                   trailing: ref
                       .watch(stakesViewProvider(groupId))
@@ -131,7 +125,9 @@ class _Profile extends ConsumerWidget {
           const SizedBox(height: 16),
           Center(
             child: TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.coralText),
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.coralText,
+              ),
               onPressed: () =>
                   ref.read(authViewModelProvider.notifier).signOut(),
               child: const Text('Sign out'),
@@ -171,10 +167,10 @@ class _Header extends StatelessWidget {
                   ),
                   if (profile.isMe)
                     IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      icon: const Icon(CupertinoIcons.square_pencil, size: 20),
                       tooltip: 'Edit name',
-                      color: AppColors.textSecondary,
-                      onPressed: () => showDialog<void>(
+                      color: context.colors.textSecondary,
+                      onPressed: () => showCupertinoDialog<void>(
                         context: context,
                         builder: (_) => EditNameDialog(name: profile.name),
                       ),
@@ -226,7 +222,7 @@ class _RatingCard extends StatelessWidget {
                   profile.rating,
                   style: const TextStyle(
                     fontSize: 40,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     height: 1,
                     fontFeatures: tabularFigures,
                   ),
@@ -282,14 +278,22 @@ class _Record extends StatelessWidget {
       child: IntrinsicHeight(
         child: Row(
           children: [
-            _Stat(value: profile.wins, label: 'Wins', color: AppColors.green),
+            _Stat(
+              value: profile.wins,
+              label: 'Wins',
+              color: context.colors.green,
+            ),
             const VerticalDivider(width: 1, indent: 12, endIndent: 12),
-            _Stat(value: profile.draws, label: 'Draws', color: AppColors.text),
+            _Stat(
+              value: profile.draws,
+              label: 'Draws',
+              color: context.colors.text,
+            ),
             const VerticalDivider(width: 1, indent: 12, endIndent: 12),
             _Stat(
               value: profile.losses,
               label: 'Losses',
-              color: AppColors.coralText,
+              color: context.colors.coralText,
             ),
           ],
         ),
@@ -316,7 +320,7 @@ class _Stat extends StatelessWidget {
               value,
               style: TextStyle(
                 fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: color,
                 fontFeatures: tabularFigures,
               ),
@@ -345,7 +349,7 @@ class _Link extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: AppColors.green),
+      leading: Icon(icon, color: context.colors.green),
       minLeadingWidth: 20,
       // Large text moves the summary under the label.
       title: Wrap(
@@ -358,7 +362,10 @@ class _Link extends StatelessWidget {
             Text(trailing!, style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
-      trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+      trailing: Icon(
+        CupertinoIcons.chevron_right,
+        color: context.colors.textSecondary,
+      ),
       onTap: onTap,
     );
   }

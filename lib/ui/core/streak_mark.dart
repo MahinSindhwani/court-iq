@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 
 import 'theme.dart';
 
@@ -14,21 +14,17 @@ class StreakMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w700,
-        color: AppColors.coralText,
+        color: context.colors.coralText,
         fontFeatures: tabularFigures,
       ),
     );
     final mark = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
-          Icons.local_fire_department,
-          size: 15,
-          color: AppColors.coral,
-        ),
+        Icon(CupertinoIcons.flame_fill, size: 15, color: context.colors.coral),
         const SizedBox(width: 2),
         // Only a chip has a width to fit in.
         if (chip) Flexible(child: label) else label,
@@ -38,7 +34,7 @@ class StreakMark extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.coralTint,
+        color: context.colors.coralTint,
         borderRadius: BorderRadius.circular(999),
       ),
       child: mark,

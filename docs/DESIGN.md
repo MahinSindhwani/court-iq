@@ -151,21 +151,34 @@ Every screen uses the same tokens and shared widgets.
 
 | Token | Value |
 |---|---|
-| Background | `#F6F7F4` |
-| Card | `#FFFFFF`, 16px radius, soft shadow |
+| Background | `#F2F3F0` |
+| Card | `#FFFFFF`, 16px radius, no shadow |
 | Primary (court green) | `#1F6F4A`; tint `#DCEFE3` |
 | Coral | fill `#E5674B`; text `#B23A21`, also the fill behind white text. Losses, rating drops, destructive actions |
 | Text | `#1C1F1D`; secondary `#5A605C` |
-| Borders | `#858C86` around fields and outlined buttons |
-| Contrast | 4.5:1 or more for text, 3:1 for field borders |
-| Font | Roboto; tabular figures for numbers |
-| Text sizes | 12, 14, 16, 20, 26, and 40 for a profile's rating |
+| Contrast | 4.5:1 or more for text |
+| Style | iOS: title bars, tab bar, switches, alerts, action sheets and icons. Presses dim instead of rippling |
+| Movement | Pages slide in and swipe back from the left edge; tabs switch at once. No slide on a computer |
+| Font | The iPhone's own in an iOS app, Inter on the web; tabular figures for numbers |
+| Text sizes | 11 (tab labels), 12, 13, 15, 17, 20, 28, 34 (large titles), and 40 for a profile's rating |
 | Page width | 640px at most, centred, on large screens |
 | Tap targets | 44px or more for score steppers |
 | Large text | Every page works up to double text size |
-| Theme | Material 3, light only, portrait only |
+| Theme | Light and dark, following the device; portrait only |
 
-Rank badges are tinted pills:
+In the dark:
+
+| Token | Value |
+|---|---|
+| Background | `#000000`; `#1C1C1E` in a sheet |
+| Card | `#1C1C1E`; `#2C2C2E` in a sheet |
+| Primary | `#3DD68C`; tint `#12372A` |
+| Coral | fill `#FF7A5F`; text `#FF8A73` |
+| Text | `#F5F5F7`; secondary `#A6A6AD` |
+
+Both sets of colours are in `lib/ui/core/theme.dart`. Widgets read them with `context.colors`.
+
+Rank badges are tinted pills, with darker versions in the dark:
 
 | Rank | Background | Text |
 |---|---|---|
@@ -181,12 +194,14 @@ Rank badges are tinted pills:
 Shared pieces (in `lib/ui/core/`):
 
 - `PlayerAvatar`: initials in a tinted circle, colour picked from the name.
-- `PageBar`, `PageBottom` and `pagePadding`: line up the title, buttons and content in one column on every screen.
+- `PageScaffold`, `PageList` and `PageBottom`: line up the title, buttons and content in one column on every screen.
 - `EmptyState`: an icon, a title and a hint when a page has nothing to show.
 - `RankBadge`: the pills above.
 - `DeltaChip`: `+9` in green or `−9` in coral.
-- `GroupNavBar`: Session · Leaderboard · Profile, the selected tab in a green pill. Profile is always your own; another player's profile opens from the Leaderboard with that tab still selected.
-- `GroupTitle`: each tab's header is its name with the group's name in small text underneath.
+- `GroupTabs`: the tab bar with Session, Leaderboard and Profile. It stays still while pages slide above it, and each tab keeps its page; tapping the open tab goes back to its first page. Profile is always your own; another player's profile opens from the Leaderboard with that tab still selected.
+- Large titles: the main pages have one with the group's name underneath. It scrolls away and leaves a small title in the bar.
+- `Segments`: the sliding switch, as in Singles and Doubles.
+- `dialogs.dart`: alerts, action sheets and sheets.
 - `StreakMark`: a coral flame with the win streak, after a name or as a chip.
 - `MatchScoreboard`: a match as a scoreboard, each team on its own line with its points per set, the winner bold and green. Session lists today's matches with it; a profile lists recent matches with the player's team on top and their rating change.
 - Team cards face each other around a dark "VS" circle; the player picked for a swap gets a green outline.

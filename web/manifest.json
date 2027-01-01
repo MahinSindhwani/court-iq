@@ -4,7 +4,7 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#1F6F4A",
-    "theme_color": "#1F6F4A",
+    "theme_color": "#F2F3F0",
     "description": "Fair teams, match scores and ratings for badminton groups.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,

@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/confirm_dialog.dart';
+import '../../core/dialogs.dart';
+import '../../core/page_scaffold.dart';
 import '../../core/delta_chip.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
@@ -54,8 +56,8 @@ class MatchResultScreen extends ConsumerWidget {
     final actions = ref.watch(matchActionsProvider(_key));
     final command = ref.watch(matchResultViewModelProvider(_key));
     final busy = command.isLoading;
-    return Scaffold(
-      appBar: PageBar(title: const Text('Match result')),
+    return PageScaffold(
+      title: 'Match result',
       body: viewAsync.when(
         loading: () => const Loading(),
         error: (error, stackTrace) => Center(child: ErrorMessage(error: error)),
@@ -71,7 +73,7 @@ class MatchResultScreen extends ConsumerWidget {
                     )
             : _Result(view: view),
       ),
-      bottomNavigationBar: PageBottom(
+      bottom: PageBottom(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,7 +87,7 @@ class MatchResultScreen extends ConsumerWidget {
                 onPressed: busy
                     ? null
                     : () => context.go('$from/matches/$matchId/edit'),
-                icon: const Icon(Icons.edit_outlined),
+                icon: const Icon(CupertinoIcons.pencil),
                 label: Text(actions.editLabel!),
               ),
               const SizedBox(height: 12),
@@ -99,10 +101,8 @@ class MatchResultScreen extends ConsumerWidget {
                         ref,
                         isAdmin: viewAsync.value?.isAdmin ?? false,
                       ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.coralText,
-                ),
-                icon: const Icon(Icons.delete_outline),
+                style: destructiveButton(context),
+                icon: const Icon(CupertinoIcons.trash),
                 label: const Text('Delete match'),
               ),
               const SizedBox(height: 12),
@@ -125,8 +125,7 @@ class _Result extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: pagePadding(context),
+    return PageList(
       children: [
         _Winner(view: view),
         const SizedBox(height: 12),
@@ -153,17 +152,19 @@ class _StakeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = draw ? AppColors.textSecondary : AppColors.coralText;
+    final color = draw
+        ? context.colors.textSecondary
+        : context.colors.coralText;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: draw ? AppColors.track : AppColors.coralTint,
+        color: draw ? context.colors.track : context.colors.coralTint,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.redeem, color: color),
+          Icon(CupertinoIcons.gift, color: color),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -172,7 +173,7 @@ class _StakeBanner extends StatelessWidget {
                 Text(
                   stake.title,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: color,
                   ),
@@ -206,12 +207,18 @@ class _Winner extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: view.draw ? AppColors.track : AppColors.greenTint,
+                color: view.draw
+                    ? context.colors.track
+                    : context.colors.greenTint,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
-                view.draw ? Icons.handshake_outlined : Icons.emoji_events,
-                color: view.draw ? AppColors.textSecondary : AppColors.green,
+                view.draw
+                    ? CupertinoIcons.equal_circle
+                    : CupertinoIcons.rosette,
+                color: view.draw
+                    ? context.colors.textSecondary
+                    : context.colors.green,
               ),
             ),
             const SizedBox(width: 12),
@@ -250,8 +257,8 @@ class _Sets extends StatelessWidget {
     );
     TextStyle score(bool won) => TextStyle(
       fontSize: 20,
-      fontWeight: FontWeight.w800,
-      color: won ? AppColors.green : AppColors.textSecondary,
+      fontWeight: FontWeight.w700,
+      color: won ? context.colors.green : context.colors.textSecondary,
       fontFeatures: tabularFigures,
     );
     return Card(

@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/confirm_dialog.dart';
+import '../../core/dialogs.dart';
+import '../../core/page_scaffold.dart';
 import '../../core/error_message.dart';
 import '../../core/loading.dart';
 import '../../core/player_avatar.dart';
@@ -25,8 +27,8 @@ class GroupSettingsScreen extends ConsumerWidget {
     final busy = ref.watch(groupSettingsViewModelProvider(groupId)).isLoading;
     // The session page below keeps the group loaded, so the name is ready.
     final name = ref.watch(groupProvider(groupId)).value?.name ?? '';
-    return Scaffold(
-      appBar: PageBar(title: Text(name)),
+    return PageScaffold(
+      title: name,
       body: settingsAsync.when(
         loading: () => const Loading(),
         error: (error, stackTrace) =>
@@ -80,8 +82,7 @@ class _Body extends ConsumerWidget {
     final command = ref.watch(groupSettingsViewModelProvider(groupId));
     final text = Theme.of(context).textTheme;
     final busy = command.isLoading;
-    return ListView(
-      padding: pagePadding(context),
+    return PageList(
       children: [
         Text('INVITE CODE', style: text.labelSmall),
         const SizedBox(height: 8),
@@ -110,7 +111,7 @@ class _Body extends ConsumerWidget {
         ],
         OutlinedButton(
           onPressed: busy ? null : () => _leave(context, ref),
-          style: OutlinedButton.styleFrom(foregroundColor: AppColors.coralText),
+          style: destructiveButton(context),
           child: const Text('Leave group'),
         ),
         if (settings.leaveNote case final note?) ...[
@@ -121,7 +122,9 @@ class _Body extends ConsumerWidget {
           const SizedBox(height: 16),
           TextButton(
             onPressed: busy ? null : () => _delete(context, ref),
-            style: TextButton.styleFrom(foregroundColor: AppColors.coralText),
+            style: TextButton.styleFrom(
+              foregroundColor: context.colors.coralText,
+            ),
             child: const Text('Delete group'),
           ),
         ],
@@ -142,6 +145,22 @@ class _PlayerRow extends ConsumerWidget {
   final String groupId;
   final SettingsPlayer player;
   final bool canManage;
+
+  Future<void> _manage(BuildContext context, WidgetRef ref) async {
+    final action = await showActions(
+      context,
+      title: player.name,
+      choices: const [
+        (
+          label: 'Make admin',
+          value: _PlayerAction.makeAdmin,
+          destructive: false,
+        ),
+        (label: 'Remove', value: _PlayerAction.remove, destructive: true),
+      ],
+    );
+    if (action != null && context.mounted) await _act(context, ref, action);
+  }
 
   Future<void> _act(
     BuildContext context,
@@ -168,6 +187,7 @@ class _PlayerRow extends ConsumerWidget {
       title: title,
       message: message,
       action: label,
+      destructive: action == _PlayerAction.remove,
     );
     if (!confirmed) return;
     switch (action) {
@@ -191,19 +211,11 @@ class _PlayerRow extends ConsumerWidget {
         children: [
           if (player.isAdmin) const AdminTag(),
           if (canManage)
-            PopupMenuButton<_PlayerAction>(
+            IconButton(
+              icon: const Icon(CupertinoIcons.ellipsis),
               tooltip: 'Manage ${player.name}',
-              onSelected: (action) => _act(context, ref, action),
-              itemBuilder: (context) => const [
-                PopupMenuItem(
-                  value: _PlayerAction.makeAdmin,
-                  child: Text('Make admin'),
-                ),
-                PopupMenuItem(
-                  value: _PlayerAction.remove,
-                  child: Text('Remove'),
-                ),
-              ],
+              color: context.colors.textSecondary,
+              onPressed: () => _manage(context, ref),
             ),
         ],
       ),

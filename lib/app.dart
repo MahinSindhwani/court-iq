@@ -20,7 +20,12 @@ class CourtIqApp extends ConsumerWidget {
     });
     return MaterialApp.router(
       title: 'Court IQ',
-      theme: appTheme,
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      // The browser's own bars match the page.
+      color: MediaQuery.platformBrightnessOf(context) == Brightness.dark
+          ? AppColors.dark.background
+          : AppColors.light.background,
       routerConfig: router,
     );
   }

@@ -47,7 +47,7 @@ Work in progress. What's next is in the [roadmap](docs/DESIGN.md#roadmap).
 |---|---|
 | Android | Working |
 | Web | Runs in the browser; adding it to the iPhone home screen is in progress |
-| iOS | In progress; Firebase isn't set up for it yet |
+| iOS | In progress; Firebase is set up, but it hasn't been run on an iPhone yet |
 
 ## Run
 

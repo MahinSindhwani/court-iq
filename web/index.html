@@ -25,6 +25,15 @@
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F3F0">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 
+  <!-- Downloads these straight away, rather than once the app asks. -->
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-pipelines.js">
+  <link rel="preload" as="fetch" crossorigin href="assets/FontManifest.json">
+  <link rel="preload" as="fetch" crossorigin href="assets/AssetManifest.bin.json">
+  <link rel="preload" as="fetch" crossorigin href="assets/assets/fonts/Inter.ttf">
+  <link rel="preload" as="fetch" crossorigin href="assets/packages/cupertino_icons/assets/CupertinoIcons.ttf">
+
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">

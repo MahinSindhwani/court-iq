@@ -33,10 +33,20 @@ class PlayerAvatar extends StatelessWidget {
 /// First letters of the first two words, or the first two letters of a
 /// single word.
 String initials(String name) {
-  final words = name.trim().split(RegExp(r'\s+'));
-  if (words.first.isEmpty) return '?';
+  final words = nameWords(name);
+  if (words.isEmpty) return '?';
   final letters = words.length > 1
-      ? '${words[0][0]}${words[1][0]}'
-      : words[0].substring(0, words[0].length < 2 ? 1 : 2);
+      ? '${words[0].characters.first}${words[1].characters.first}'
+      : '${words[0].characters.take(2)}';
   return letters.toUpperCase();
+}
+
+/// The words of a name that start with a letter or a number, so "🏸 Zoe" is
+/// just Zoe. A name of only emoji keeps them.
+List<String> nameWords(String name) {
+  final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  final letters = words.where(
+    (word) => word.startsWith(RegExp(r'[\p{L}\p{N}]', unicode: true)),
+  );
+  return (letters.isEmpty ? words : letters).toList();
 }

@@ -125,7 +125,7 @@ class _Row extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          PlayerAvatar(name: row.name),
+          PlayerAvatar(name: row.fullName),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
